@@ -36,11 +36,12 @@ spec:
         operations: ["CREATE", "UPDATE"]
         resources: ["jobs", "cronjobs"]
   matchConditions:
-    # The template of a controller owned Pod, ReplicaSet or Job is checked on its owner.
+    # The template of a controller owned Pod, ReplicaSet or Job is checked on its owner. The
+    # mirror Pod of a static Pod names its Node as controller and is checked itself.
     - name: not-owned-by-a-controller
       expression: >-
         !(object.kind in ['Pod', 'ReplicaSet', 'Job']) ||
-        !object.metadata.?ownerReferences.orValue([]).exists(r, r.?controller.orValue(false) == true)
+        !object.metadata.?ownerReferences.orValue([]).exists(r, r.?controller.orValue(false) == true && r.kind != 'Node')
   variables:
     - name: podSpec
       expression: >-
