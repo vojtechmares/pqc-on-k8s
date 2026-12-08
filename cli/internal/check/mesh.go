@@ -32,6 +32,7 @@ func meshRegistry() []KindSpec {
 			Queries: []ListQuery{
 				{FieldSelector: "metadata.name=" + ciliumConfigMap}, {LabelSelector: "istio.io/rev"},
 				{FieldSelector: "metadata.name=" + kubeadmConfigMap}, {FieldSelector: "metadata.name=" + kubeletConfigMap},
+				{FieldSelector: "metadata.name=" + rootCAConfigMap + ",metadata.namespace=kube-system"},
 			}},
 
 		{Group: "security.istio.io", Kind: "PeerAuthentication", Controller: "Istio", Checks: peerAuthenticationChecks},
@@ -193,10 +194,11 @@ func asMap(v interface{}) map[string]interface{} {
 const ciliumConfigMap = "cilium-config"
 
 // knownConfigMap keeps the Cilium configuration, the Istio mesh
-// configuration, which Istio names istio, or istio-<revision>, and kubeadm's
-// cluster and kubelet configuration.
+// configuration, which Istio names istio, or istio-<revision>, kubeadm's
+// cluster and kubelet configuration and the cluster CA bundle.
 func knownConfigMap(o *unstructured.Unstructured) bool {
-	return o.GetName() == ciliumConfigMap || isIstioMeshConfig(o) || isKubeadmConfigMap(o)
+	return o.GetName() == ciliumConfigMap || isIstioMeshConfig(o) || isKubeadmConfigMap(o) ||
+		isRootCAConfigMap(o)
 }
 
 func isIstioMeshConfig(o *unstructured.Unstructured) bool {
@@ -214,6 +216,8 @@ func configMapChecks(o *unstructured.Unstructured, p Profile) []Issue {
 		return ciliumChecks(o)
 	case isKubeadmConfigMap(o):
 		return kubeadmConfigMapChecks(o, p)
+	case isRootCAConfigMap(o):
+		return rootCAChecks(o, p)
 	}
 	return istioMeshChecks(o, p)
 }
@@ -222,7 +226,7 @@ func configMapRefs(o *unstructured.Unstructured) []SecretRef {
 	switch {
 	case o.GetName() == ciliumConfigMap:
 		return ciliumSecrets(o.GetNamespace())
-	case isKubeadmConfigMap(o):
+	case isKubeadmConfigMap(o), isRootCAConfigMap(o):
 		return nil
 	}
 	return istioCASecrets(o.GetNamespace())
