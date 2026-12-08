@@ -1,0 +1,40 @@
+---
+// The Open Graph card of a page: a 1200x630 page with the site's own fonts and colors, which
+// scripts/og-images.mjs renders to /og/<key>.png with Cloudflare Browser Run at deploy time.
+// public/.assetsignore keeps these pages out of the upload, and the sitemap leaves them out.
+import '../../styles/global.css';
+import { allCards, CARD_HEIGHT, CARD_WIDTH, SHORT_NAME, type Card } from '../../lib/seo';
+
+export async function getStaticPaths() {
+  return (await allCards()).map((card) => ({ params: { key: card.key }, props: { card } }));
+}
+
+const { card } = Astro.props as { card: Card };
+// The title gets smaller as it gets longer, so that every title fits in three lines.
+const length = card.title.length + (card.accent ? card.accent.length + 1 : 0);
+const size = length <= 26 ? 'text-[104px]' : length <= 44 ? 'text-[84px]' : 'text-[68px]';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content={`width=${CARD_WIDTH}`} />
+    <title>{card.title}</title>
+  </head>
+  <body class="m-0 bg-paper text-ink antialiased">
+    <main
+      class="flex flex-col justify-between overflow-hidden bg-paper px-18 pt-16 pb-14"
+      style={`width:${CARD_WIDTH}px;height:${CARD_HEIGHT}px`}
+    >
+      <p class="inline-flex items-center gap-4 font-display text-[40px]/[1] font-bold tracking-snug before:size-9 before:flex-none before:bg-accent">{SHORT_NAME}</p>
+      <h1 class:list={['border-t-6 border-ink pt-8 font-display leading-[1.02] font-extrabold tracking-display text-balance', size]}>
+        {card.title}{card.accent && <> <span class="text-accent">{card.accent}</span></>}
+      </h1>
+      <p class="flex items-baseline justify-between gap-10 border-t-2 border-ink pt-5 font-mono text-[22px]/[1.2]">
+        <span>www.pqc-on-k8s.dev</span>
+        <span class="tracking-label text-muted uppercase">{card.kicker}</span>
+      </p>
+    </main>
+  </body>
+</html>

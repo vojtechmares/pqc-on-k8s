@@ -15,7 +15,12 @@ export default defineConfig({
   // Compression drops the space before an inline link that starts on a new
   // line in a template ("See the<a>references</a>"). Pages are small, keep it off.
   compressHTML: false,
-  integrations: [sitemap()],
+  integrations: [
+    sitemap({
+      // The Open Graph cards are pages only so that they can be rendered to images.
+      filter: (page) => !new URL(page).pathname.startsWith('/og-card/'),
+    }),
+  ],
   vite: { plugins: [tailwindcss()] },
   markdown: {
     // A light code theme, in its high contrast variant so every token color passes WCAG AA.

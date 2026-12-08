@@ -6,11 +6,12 @@
   "packageManager": "pnpm@11.5.2",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/og-images.mjs",
     "preview": "astro preview",
     "check": "astro check",
     "lint": "eslint .",
-    "cf-deploy": "astro build && wrangler deploy"
+    "og": "node scripts/og-images.mjs",
+    "cf-deploy": "astro build && node scripts/og-images.mjs --require && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.10",

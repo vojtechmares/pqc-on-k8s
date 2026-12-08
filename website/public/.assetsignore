@@ -1,0 +1,4 @@
+# Not uploaded by wrangler deploy. The Open Graph card pages are only rendered to /og/*.png by
+# scripts/og-images.mjs.
+.assetsignore
+og-card/
