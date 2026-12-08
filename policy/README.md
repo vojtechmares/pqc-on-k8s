@@ -16,6 +16,11 @@ kyverno/
   controllers/       the same warning for Traefik, Contour, Kong, Cilium, Pomerium, Citrix, F5 CIS, Avi AKO, Skipper, Istio, APISIX, NGINX Inc, Emissary
   meshes/            opt-in checks for Istio, Linkerd, Consul, Kuma, Cilium, Calico and Submariner (PQC008 to PQC011)
   meshes/strict/     the strict variant of the Istio workload key check
+  platform/          opt-in kubeadm, kubelet, k0s and kube-apiserver checks (PQC009, PQC012, PQC013)
+  platform/strict/   the strict variant of the kubeadm key algorithm check
+  cloud/             opt-in AWS load balancer security policy checks (PQC009)
+  data/              opt-in CloudNativePG, Strimzi and RabbitMQ TLS checks (PQC009)
+  gateways/          opt-in Envoy Gateway and Traefik TLS checks, from clients and to backends (PQC009)
   profiles/          kustomize overlays: baseline, strict, baseline-enforce, strict-enforce
   kustomization.yaml default install: the baseline profile in Audit mode
 tests/
@@ -33,12 +38,13 @@ kubectl apply -k policy/kyverno/profiles/strict          # strict, Audit
 kubectl apply -k policy/kyverno/profiles/baseline-enforce  # baseline, Deny
 kubectl apply -f policy/kyverno/controllers/traefik-annotations-no-effect.yaml
 kubectl apply -f policy/kyverno/meshes/istio-peerauthentication-mtls.yaml
+kubectl apply -k policy/kyverno/data                     # every database and broker check
 ```
 
 Policies are applied in **Audit** mode by default. The enforce profiles switch only the key
-policies to Deny, the no-effect and mesh policies always stay in Audit. The mesh policies are not
-in any profile: apply the files for the meshes you run, or edit `meshes/kustomization.yaml` and
-apply the directory.
+policies to Deny, the no-effect and opt-in policies always stay in Audit. The opt-in policies in
+`meshes/`, `platform/`, `cloud/`, `data/` and `gateways/` are not in any profile: apply the files
+for what you run, or edit the directory's `kustomization.yaml` and apply the directory.
 
 ## Behaviour worth knowing
 
@@ -53,8 +59,12 @@ apply the directory.
 - The policies on pods and workloads turn off Kyverno's automatic rules for pod controllers and
   list the workload kinds themselves. Pods, ReplicaSets and Jobs that a controller owns are
   skipped, their owner is checked.
+  The mirror Pods of static Pods name their Node as controller and are checked themselves.
 - The Istio workload key policies match the mesh settings in the ConfigMap `istio` or
-  `istio-<revision>` with regular expressions on `data.mesh`. The CLI parses the YAML instead.
+  `istio-<revision>` with regular expressions on `data.mesh`, and the kubeadm and kubelet
+  policies do the same on `kubeadm-config` and `kubelet-config`. The CLI parses the YAML instead.
+- The CAs of webhooks and aggregated APIs, the service account issuer keys and image signing keys
+  are checked by the CLI only.
 
 ## Tests
 
@@ -69,7 +79,7 @@ with numbers decoded as floats and as integers. It checks logic and syntax, not 
 have not been run yet. The Go tests check that their paths, resource names and expected results
 are consistent with the policies, the fixtures and `cases.yaml`.
 
-The policy manifests, including the mesh policies, were also checked against the
+The policy manifests, including the opt-in policies, were also checked against the
 `ValidatingPolicy` CRD schema of Kyverno v1.20.0 (`config/crds/policies.kyverno.io/policies.kyverno.io_validatingpolicies.yaml`, version
 `v1`): no unknown fields, no missing required fields, valid enum values. That check used a
 throwaway script and is not part of the repository's tests. The shape of the `kyverno-test.yaml`

@@ -3,7 +3,10 @@ kind: Kustomization
 # Default install: the baseline profile in Audit mode.
 #   kubectl apply -k policy/kyverno
 # Other profiles live in ./profiles. Controller specific checks are in
-# ./controllers, one file per controller, and service mesh and cluster mesh
-# checks in ./meshes, one file per check. Apply only the ones you run.
+# ./controllers, one file per controller. Opt-in checks, one file per check,
+# are in ./meshes (service and cluster meshes), ./platform (kubeadm, kubelet,
+# kube-apiserver), ./cloud (load balancers), ./data (databases and brokers)
+# and ./gateways (TLS from clients and to backends). Apply only the ones you
+# run.
 resources:
   - profiles/baseline
