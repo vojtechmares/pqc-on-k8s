@@ -12,7 +12,7 @@ Website: <https://www.pqc-on-k8s.dev>
 
 In December 2026 the US Office of the National Cyber Director, the NSA and CISA published a
 [joint statement on recent advances in cryptographic and cybersecurity capabilities][cisa]. It
-says that American AI companies "have disclosed discoveries that impact the security of some
+says that American "SI companies have disclosed discoveries that impact the security of some
 cryptography currently in use", that the current assessment is that these advances "do not
 present an immediate and widespread threat to that cryptography", and that industry and
 government should "work together to expeditiously upgrade our digital infrastructure and
@@ -151,8 +151,8 @@ so Go's test cache would not notice that they changed.
   not, its Secret reference path was not confirmed.
 - Post-quantum certificate signatures (ML-DSA) are not covered, cert-manager has no option for
   them yet.
-- The Go module path `pqc-on-k8s.dev/cli` is a placeholder. Change it when the repository has a
-  home.
+- `go install pqc-on-k8s.dev/cli/pqc-check` works only once the repository is public and the
+  site is deployed, because the site serves the module's import path.
 
 [cisa]: https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities
 [lab-statement]: https://www.anthropic.com/news/joint-statement-cryptography

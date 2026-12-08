@@ -76,9 +76,11 @@ tls:
     - ECDHE-RSA-CHACHA20-POLY1305
 ```
 
-For mesh wide defaults, see `meshConfig.tlsDefaults` in the
+`ecdhCurves` on a `Gateway` server is new in Istio 1.32. For mesh wide defaults, see
+`meshConfig.tlsDefaults`, which also has `ecdhCurves`, in the
 [mesh config reference](https://istio.io/latest/docs/reference/config/istio.mesh.v1alpha1/). It
-does not apply to `ISTIO_MUTUAL` traffic.
+does not apply to `ISTIO_MUTUAL` traffic. Either curve list replaces Envoy's default, so keep
+`X25519MLKEM768` in it, see [service mesh mTLS](/guides/service-mesh/).
 
 ### Contour
 
@@ -94,14 +96,16 @@ spec:
       minimumProtocolVersion: "1.3"
 ```
 
-Cipher suites are set in Contour's own configuration. See the Contour TLS documentation.
+Cipher suites are set in Contour's own [configuration file](https://projectcontour.io/docs/main/configuration/),
+under `tls` as `cipher-suites`, and apply to TLS 1.2 only.
 
 ### Kong
 
 Kong's [configuration reference](https://developer.konghq.com/gateway/configuration/) has
 `ssl_protocols` (default `TLSv1.2 TLSv1.3`) and `ssl_cipher_suite` (`modern`, `intermediate`, `old`,
-`fips` or `custom`, default `intermediate`). Kong reads `kong.conf` settings from environment
-variables with a `KONG_` prefix, for example `KONG_SSL_CIPHER_SUITE=modern`. I did not find
+`fips` or `custom`, default `intermediate`). Kong
+[reads each setting from an environment variable](https://developer.konghq.com/gateway/manage-kong-conf/)
+named after it with a `KONG_` prefix, so `ssl_cipher_suite` becomes `KONG_SSL_CIPHER_SUITE=modern`. I did not find
 documentation for post-quantum key exchange in Kong.
 
 ### Envoy Gateway

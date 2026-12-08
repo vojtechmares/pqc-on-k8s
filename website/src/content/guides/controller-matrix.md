@@ -51,7 +51,7 @@ controller is not in them, check the first rows of the matrix: most controllers 
 | --- | --- | --- | --- | --- |
 | Any controller using the Ingress API | `Ingress` | `spec.tls[].secretName` | `ingress-key-annotations` | Annotations and Secret reference |
 | Any Gateway API implementation | `Gateway` | `spec.listeners[].tls.certificateRefs`, may name another namespace | `gateway-key-annotations` | Annotations and Secret reference |
-| Gateway API, cert-manager 1.20 and later | `ListenerSet` | same as `Gateway` | `gateway-key-annotations` | Annotations and Secret reference |
+| Gateway API, cert-manager 1.20 and later | `ListenerSet`, and the experimental `XListenerSet` (`gateway.networking.x-k8s.io`) | same as `Gateway` | `gateway-key-annotations` | Annotations and Secret reference |
 | Any Gateway API implementation | `HTTPRoute`, `GRPCRoute` | none | `httproute-annotations-no-effect` | Warns about annotations |
 | Traefik | `IngressRoute`, `IngressRouteTCP` | `spec.tls.secretName` | `controllers/traefik-annotations-no-effect` | Secret reference, warns about annotations |
 | Traefik | `TLSStore` | `spec.defaultCertificate.secretName` | none | Secret reference |
@@ -71,6 +71,16 @@ controller is not in them, check the first rows of the matrix: most controllers 
 
 Traefik resources exist under two API groups, `traefik.io` and the legacy `traefik.containo.us`.
 Both are covered.
+
+cert-manager's `ListenerSet` support is alpha in cert-manager 1.20 and needs Gateway API v1.5 or
+newer. Its [Gateway documentation](https://cert-manager.io/docs/usage/gateway/) turns it on with
+the Helm values `config.gatewayAPI.enableListenerSet: true` and
+`config.featureGates.ListenerSets: true`. Without them, cert-manager ignores the annotations on a
+`ListenerSet`, but the policies and `pqc-check` still report them.
+
+Service meshes and cluster meshes are covered on their own pages:
+[service mesh mTLS](/guides/service-mesh/) and
+[encryption between nodes and clusters](/guides/node-and-cluster-encryption/).
 
 ## Controllers covered through the standard resources
 

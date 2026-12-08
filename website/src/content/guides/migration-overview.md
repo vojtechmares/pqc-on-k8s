@@ -49,8 +49,8 @@ NIST published the first three post-quantum standards in 2024:
 | [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) | ML-DSA | Digital signatures, for example in certificates |
 | [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) | SLH-DSA | Digital signatures, a hash based alternative |
 
-NIST's transition timeline is in [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/ipd), linked
-here at its initial public draft, so check for a newer version. The program overview is on the
+NIST's transition timeline is in [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final),
+published in its final version on 27 October 2026. The program overview is on the
 [NIST PQC project page](https://csrc.nist.gov/projects/post-quantum-cryptography).
 
 ## A practical order of work
