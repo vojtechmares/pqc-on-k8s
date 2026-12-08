@@ -1,0 +1,16 @@
+# NLB Service with a TLS listener and a security policy without post-quantum key exchange
+apiVersion: v1
+kind: Service
+metadata:
+  name: aws-nlb-classical-policy
+  namespace: pqc-test
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-type: external
+    service.beta.kubernetes.io/aws-load-balancer-ssl-cert: arn:aws:acm:eu-west-1:111122223333:certificate/0f1e2d3c-4b5a-6978-8091-a2b3c4d5e6f7
+    service.beta.kubernetes.io/aws-load-balancer-ssl-negotiation-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+spec:
+  type: LoadBalancer
+  selector: {app: api}
+  ports:
+    - port: 443
+      targetPort: 8080

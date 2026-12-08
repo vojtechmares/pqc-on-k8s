@@ -1,0 +1,32 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-aws-nlb-ssl-policy
+  annotations:
+    policies.kyverno.io/title: "AWS NLB: use a post-quantum security policy"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Service
+    policies.kyverno.io/description: >-
+      Checks Services with a TLS listener, set by service.beta.kubernetes.io/aws-load-balancer-
+      ssl-cert, and flags them unless service.beta.kubernetes.io/aws-load-balancer-ssl-
+      negotiation-policy names a security policy with PQ in its name. Without it the AWS Load
+      Balancer Controller uses ELBSecurityPolicy-2016-08, unless its --default-ssl-policy flag
+      sets another.
+    pqc-on-k8s.dev/rule-id: PQC009
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["services"]
+  matchConditions:
+    - name: tls-listener
+      expression: >-
+        object.metadata.?annotations[?'service.beta.kubernetes.io/aws-load-balancer-ssl-cert'].orValue('').trim() != ''
+  validations:
+    - expression: >-
+        object.metadata.?annotations[?'service.beta.kubernetes.io/aws-load-balancer-ssl-negotiation-policy'].orValue('').contains('-PQ-')
+      message: "The TLS listener uses a security policy without post-quantum key exchange, ELBSecurityPolicy-2016-08 when service.beta.kubernetes.io/aws-load-balancer-ssl-negotiation-policy is not set. Use a security policy with PQ in its name, such as ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09, which AWS documents as offering hybrid post-quantum key exchange."

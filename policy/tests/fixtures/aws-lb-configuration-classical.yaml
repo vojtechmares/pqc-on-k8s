@@ -1,0 +1,11 @@
+# Gateway API load balancer configuration with a classical HTTPS security policy
+apiVersion: gateway.k8s.aws/v1beta1
+kind: LoadBalancerConfiguration
+metadata:
+  name: aws-gateway-classical
+  namespace: pqc-test
+spec:
+  listenerConfigurations:
+    - protocolPort: HTTPS:443
+      defaultCertificate: arn:aws:acm:eu-west-1:111122223333:certificate/0f1e2d3c-4b5a-6978-8091-a2b3c4d5e6f7
+      sslPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06

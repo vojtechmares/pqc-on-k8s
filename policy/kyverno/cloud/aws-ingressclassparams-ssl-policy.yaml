@@ -1,0 +1,25 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-aws-ingressclassparams-ssl-policy
+  annotations:
+    policies.kyverno.io/title: "AWS ALB: no classical security policy for an Ingress class"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: IngressClassParams
+    policies.kyverno.io/description: >-
+      Flags an IngressClassParams of the AWS Load Balancer Controller whose sslPolicy, which
+      applies to every Ingress of the class, has no PQ in its name.
+    pqc-on-k8s.dev/rule-id: PQC009
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["elbv2.k8s.aws"]
+        apiVersions: ["v1beta1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["ingressclassparams"]
+  validations:
+    - expression: >-
+        object.spec.?sslPolicy.orValue('').trim() == '' || object.spec.sslPolicy.contains('-PQ-')
+      message: "spec.sslPolicy is a security policy without post-quantum key exchange, for every Ingress of this class. Use a security policy with PQ in its name, such as ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09, which AWS documents as offering hybrid post-quantum key exchange."

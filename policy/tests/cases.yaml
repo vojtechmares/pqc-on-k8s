@@ -356,3 +356,24 @@ cases:
     kind: Pod
     baseline: pass
     strict: pass
+# Cloud load balancers
+  - file: fixtures/aws-alb-ingress-default-policy.yaml
+    kind: Ingress
+    baseline: fail
+    strict: fail
+  - file: fixtures/aws-alb-ingress-pq-policy.yaml
+    kind: Ingress
+    baseline: pass
+    strict: pass
+  - file: fixtures/aws-nlb-service-classical-policy.yaml
+    kind: Service
+    baseline: fail
+    strict: fail
+  - file: fixtures/aws-ingressclassparams-classical.yaml
+    kind: IngressClassParams
+    baseline: fail
+    strict: fail
+  - file: fixtures/aws-lb-configuration-classical.yaml
+    kind: LoadBalancerConfiguration
+    baseline: fail
+    strict: fail

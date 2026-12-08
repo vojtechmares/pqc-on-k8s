@@ -1,0 +1,27 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-aws-gateway-ssl-policy
+  annotations:
+    policies.kyverno.io/title: "AWS Gateway API: no classical security policy"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: LoadBalancerConfiguration
+    policies.kyverno.io/description: >-
+      Flags a LoadBalancerConfiguration of the AWS Load Balancer Controller's Gateway API support
+      when an HTTPS or TLS listener sets an sslPolicy without PQ in its name.
+    pqc-on-k8s.dev/rule-id: PQC009
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["gateway.k8s.aws"]
+        apiVersions: ["v1beta1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["loadbalancerconfigurations"]
+  validations:
+    - expression: >-
+        object.spec.?listenerConfigurations.orValue([]).all(l,
+          !(l.?protocolPort.orValue('').startsWith('HTTPS:') || l.?protocolPort.orValue('').startsWith('TLS:')) ||
+          l.?sslPolicy.orValue('') == '' || l.sslPolicy.contains('-PQ-'))
+      message: "A listener in spec.listenerConfigurations sets a security policy without post-quantum key exchange. Use a security policy with PQ in its name, such as ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09, which AWS documents as offering hybrid post-quantum key exchange."

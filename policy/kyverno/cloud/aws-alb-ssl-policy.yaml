@@ -1,0 +1,38 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-aws-alb-ssl-policy
+  annotations:
+    policies.kyverno.io/title: "AWS ALB: use a post-quantum security policy"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Ingress
+    policies.kyverno.io/description: >-
+      Checks Ingresses of the AWS Load Balancer Controller with the class alb that get an HTTPS
+      listener, and flags them unless alb.ingress.kubernetes.io/ssl-policy names a security policy
+      with PQ in its name. Without the annotation the controller uses its default,
+      ELBSecurityPolicy-2016-08, unless its --default-ssl-policy flag or an IngressClassParams
+      sslPolicy sets another; this policy cannot see either and reports the Ingress.
+    pqc-on-k8s.dev/rule-id: PQC009
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["networking.k8s.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["ingresses"]
+  matchConditions:
+    - name: alb-ingress
+      expression: >-
+        object.spec.?ingressClassName.orValue('') == 'alb' ||
+        object.metadata.?annotations[?'kubernetes.io/ingress.class'].orValue('') == 'alb'
+    - name: https-listener
+      expression: >-
+        object.metadata.?annotations[?'alb.ingress.kubernetes.io/certificate-arn'].orValue('').trim() != '' ||
+        object.spec.?tls.orValue([]).size() > 0 ||
+        object.metadata.?annotations[?'alb.ingress.kubernetes.io/listen-ports'].orValue('').contains('HTTPS')
+  validations:
+    - expression: >-
+        object.metadata.?annotations[?'alb.ingress.kubernetes.io/ssl-policy'].orValue('').contains('-PQ-')
+      message: "The HTTPS listener uses a security policy without post-quantum key exchange, ELBSecurityPolicy-2016-08 when alb.ingress.kubernetes.io/ssl-policy is not set. Use a security policy with PQ in its name, such as ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09, which AWS documents as offering hybrid post-quantum key exchange."

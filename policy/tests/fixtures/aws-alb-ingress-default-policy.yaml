@@ -1,0 +1,19 @@
+# ALB Ingress with an HTTPS listener and the controller's default security policy
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: aws-alb-default-policy
+  namespace: pqc-test
+  annotations:
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:eu-west-1:111122223333:certificate/0f1e2d3c-4b5a-6978-8091-a2b3c4d5e6f7
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS": 443}]'
+spec:
+  ingressClassName: alb
+  rules:
+    - host: web.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: web, port: {number: 80}}
