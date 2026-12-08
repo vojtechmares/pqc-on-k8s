@@ -1,0 +1,12 @@
+# Envoy Gateway proxy whose curve list to backends has no hybrid group
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: proxy-classical-curves
+  namespace: pqc-test
+spec:
+  backendTLS:
+    minVersion: "1.2"
+    ecdhCurves:
+      - X25519
+      - P-256

@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# TLS settings of gateways, to clients and to backends, in Audit mode. One file per
+# controller: list only the ones you run.
+resources:
+  - envoy-gateway-backend-tls.yaml
+  - envoy-gateway-client-tls.yaml
+  - traefik-tls-hybrid-key-exchange.yaml

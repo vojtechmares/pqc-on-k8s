@@ -394,3 +394,24 @@ cases:
     kind: RabbitmqCluster
     baseline: fail
     strict: fail
+# Gateways: TLS from clients and to backends
+  - file: fixtures/envoy-gateway-backend-classical-curves.yaml
+    kind: EnvoyProxy
+    baseline: fail
+    strict: fail
+  - file: fixtures/envoy-gateway-client-tls12-max.yaml
+    kind: ClientTrafficPolicy
+    baseline: fail
+    strict: fail
+  - file: fixtures/traefik-serverstransport-tls12-max.yaml
+    kind: ServersTransport
+    baseline: fail
+    strict: fail
+  - file: fixtures/traefik-tlsoption-classical-curves.yaml
+    kind: TLSOption
+    baseline: fail
+    strict: fail
+  - file: fixtures/traefik-tlsoption-hybrid.yaml
+    kind: TLSOption
+    baseline: pass
+    strict: pass

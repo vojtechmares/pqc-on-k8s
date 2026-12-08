@@ -1,0 +1,13 @@
+# Envoy Gateway client traffic policy that caps TLS from clients at 1.2
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: web-tls12-max
+  namespace: pqc-test
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: web
+  tls:
+    maxVersion: "1.2"

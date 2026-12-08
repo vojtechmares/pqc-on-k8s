@@ -1,0 +1,11 @@
+# Traefik TLS option whose curve list has no hybrid group
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata:
+  name: classical-curves
+  namespace: pqc-test
+spec:
+  minVersion: VersionTLS12
+  curvePreferences:
+    - X25519
+    - CurveP256

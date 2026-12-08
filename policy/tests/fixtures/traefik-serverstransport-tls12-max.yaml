@@ -1,0 +1,9 @@
+# Traefik servers transport that caps TLS to backends at 1.2
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: backend-tls12-max
+  namespace: pqc-test
+spec:
+  serverName: backend.pqc-test.svc
+  maxVersion: VersionTLS12

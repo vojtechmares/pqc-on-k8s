@@ -1,0 +1,11 @@
+# Traefik TLS option that keeps X25519MLKEM768
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata:
+  name: hybrid
+  namespace: pqc-test
+spec:
+  minVersion: VersionTLS12
+  curvePreferences:
+    - X25519MLKEM768
+    - X25519

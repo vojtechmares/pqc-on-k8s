@@ -1,0 +1,31 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-traefik-tls-hybrid-key-exchange
+  annotations:
+    policies.kyverno.io/title: "Traefik: keep the hybrid key exchange"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: TLSOption and ServersTransport
+    policies.kyverno.io/description: >-
+      Checks Traefik TLSOptions, the TLS settings for connections from clients, and
+      ServersTransports, for connections to backends. Flags maxVersion VersionTLS12 or lower, and
+      a TLSOption curvePreferences list without a hybrid post-quantum group: the list replaces
+      Go's defaults, which include X25519MLKEM768.
+    pqc-on-k8s.dev/rule-id: PQC009
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["traefik.io", "traefik.containo.us"]
+        apiVersions: ["v1alpha1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["tlsoptions", "serverstransports"]
+  validations:
+    - expression: >-
+        !(object.spec.?maxVersion.orValue('') in ['VersionTLS10', 'VersionTLS11', 'VersionTLS12'])
+      message: "maxVersion below VersionTLS13 rules out the hybrid post-quantum key exchange. Remove it, or set it to VersionTLS13."
+    - expression: >-
+        object.spec.?curvePreferences.orValue([]).size() == 0 ||
+        object.spec.curvePreferences.exists(c, c.upperAscii().contains('MLKEM'))
+      message: "curvePreferences has no hybrid post-quantum group and replaces Go's defaults, which have one. Add X25519MLKEM768, or remove the list."

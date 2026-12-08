@@ -118,6 +118,7 @@ var resourceOf = map[string]string{
 	"FelixConfiguration": "felixconfigurations", "Submariner": "submariners",
 	"Service": "services", "IngressClassParams": "ingressclassparams", "LoadBalancerConfiguration": "loadbalancerconfigurations",
 	"Cluster": "clusters", "Kafka": "kafkas", "RabbitmqCluster": "rabbitmqclusters",
+	"EnvoyProxy": "envoyproxies", "ClientTrafficPolicy": "clienttrafficpolicies", "ServersTransport": "serverstransports", "TLSOption": "tlsoptions",
 }
 
 func (p *policy) matches(apiVersion, kind, name string) bool {
