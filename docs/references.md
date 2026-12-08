@@ -40,8 +40,10 @@ not say what you might expect, the note says so.
 - [FIPS 203, ML-KEM](https://csrc.nist.gov/pubs/fips/203/final)
 - [FIPS 204, ML-DSA](https://csrc.nist.gov/pubs/fips/204/final)
 - [FIPS 205, SLH-DSA](https://csrc.nist.gov/pubs/fips/205/final)
-- [NIST IR 8547, transition to post-quantum cryptography standards](https://csrc.nist.gov/pubs/ir/8547/ipd)
-  (linked at its initial public draft, check for a newer version)
+- [NIST IR 8547, transition to post-quantum cryptography standards](https://csrc.nist.gov/pubs/ir/8547/final)
+  (final version, published 27 October 2026)
+- [RFC 10024, hybrid key agreement for TLS 1.3](https://www.rfc-editor.org/rfc/rfc10024.html)
+  (August 2026, defines `X25519MLKEM768`, `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`)
 - [NIST post-quantum cryptography project](https://csrc.nist.gov/projects/post-quantum-cryptography)
 
 ## cert-manager and Kyverno
@@ -51,9 +53,12 @@ not say what you might expect, the note says so.
 - [cert-manager: Certificate](https://cert-manager.io/docs/usage/certificate/),
   [Ingress](https://cert-manager.io/docs/usage/ingress/),
   [Gateway](https://cert-manager.io/docs/usage/gateway/)
-- [cert-manager 1.20 release notes](https://acme.cert-manager.io/docs/releases/release-notes/release-notes-1.20)
-  (ListenerSet support, alpha)
-- [Kyverno ValidatingPolicy](https://kyverno.io/docs/policy-types/validating-policy/)
+- [cert-manager 1.20 release notes](https://cert-manager.io/docs/releases/release-notes/release-notes-1.20/)
+  (ListenerSet support, alpha; the Gateway usage page lists the Helm values that turn it on)
+- [Kyverno ValidatingPolicy](https://kyverno.io/docs/policy-types/validating-policy/), and
+  [ClusterPolicy](https://kyverno.io/docs/policy-types/cluster-policy/), marked deprecated (since
+  [Kyverno 1.19](https://github.com/kyverno/kyverno/releases/tag/v1.19.0) the legacy policy types
+  show deprecation warnings)
 
 ## Ingress controllers and Gateway API
 
@@ -61,6 +66,17 @@ not say what you might expect, the note says so.
 - [NGINX: post-quantum cryptography in NGINX](https://blog.nginx.org/blog/pqc-nginx)
 - [Solo.io: post-quantum cryptography in Istio](https://www.solo.io/blog/post-quantum-cryptography-istio-what-works-today-how-to-enforce)
   (vendor blog, not upstream documentation)
+- [Go 1.26 release notes](https://go.dev/doc/go1.26) (`SecP256r1MLKEM768` and `SecP384r1MLKEM1024`
+  on by default in `crypto/tls`)
+- [Google Cloud: post-quantum TLS for load balancers](https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls)
+  ("enabled by default since October 2026") and [GKE: Gateway API](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/gateway-api)
+  (which load balancer each GatewayClass creates)
+- [HAProxy: post-quantum cryptography and TLS termination](https://www.haproxy.com/blog/how-to-enable-post-quantum-cryptography-and-tls-termination-with-haproxy)
+  (vendor blog; HAProxy Enterprise 3.2 and Community 3.3 builds by HAProxy, the ingress controller is
+  not mentioned)
+- [Contour configuration file](https://projectcontour.io/docs/main/configuration/) (`tls`
+  `cipher-suites`, TLS 1.2 only) and [Kong: manage kong.conf](https://developer.konghq.com/gateway/manage-kong-conf/)
+  (the `KONG_` environment variable prefix)
 - [Istio Gateway reference](https://istio.io/latest/docs/reference/config/networking/gateway/)
 - [Envoy Gateway API reference](https://gateway.envoyproxy.io/docs/api/extension_types/)
 - [Contour: TLS termination](https://projectcontour.io/docs/main/config/tls-termination/)
@@ -111,6 +127,55 @@ not say what you might expect, the note says so.
   [controller flags](https://github.com/haproxytech/kubernetes-ingress/blob/master/documentation/controller.md)
   (`--default-ssl-certificate`)
 - [Emissary-ingress `TLSContext` Go type](https://github.com/emissary-ingress/emissary/blob/master/pkg/api/getambassador.io/v3alpha1/crd_tlscontext.go)
+
+## Service meshes and cluster meshes
+
+Read on 2026-12-08. Where a statement comes from source code rather than documentation, the file
+and version are named.
+
+- [Envoy 1.40.0 release notes](https://www.envoyproxy.io/docs/envoy/v1.40.0/version_history/v1.40/v1.40.0)
+  (`X25519MLKEM768` added to the default curves of clients and servers) and
+  `source/common/tls/context_config_impl.cc` at `v1.39.6` and `v1.40.0` (the default curve lists)
+- Istio: [1.27 change notes](https://istio.io/latest/news/releases/1.27.x/announcing-1.27/change-notes/)
+  (`COMPLIANCE_POLICY=pqc`), [1.32 change notes](https://istio.io/latest/news/releases/1.32.x/announcing-1.32/change-notes/)
+  (`ecdhCurves` on `Gateway`), the [mesh configuration reference](https://istio.io/latest/docs/reference/config/istio.mesh.v1alpha1/),
+  [PeerAuthentication](https://istio.io/latest/docs/reference/config/security/peer_authentication/),
+  [managing mesh certificates](https://istio.io/latest/docs/ops/configuration/traffic-management/manage-mesh-certificates/)
+  and [multi-primary on different networks](https://istio.io/latest/docs/setup/install/multicluster/multi-primary_multi-network/).
+  From the 1.32.1 source: `pilot/pkg/networking/core/cluster_tls.go` and `listener.go` set no
+  curves for `ISTIO_MUTUAL`, `pkg/features/security.go` describes `COMPLIANCE_POLICY`, and the
+  `istio/proxy` build at 1.32.0 and 1.32.1 uses Envoy 1.40.3
+- Linkerd: [automatic mTLS](https://linkerd.io/2-edge/features/automatic-mtls/),
+  [announcing 2.19](https://linkerd.io/2025/10/31/announcing-linkerd-2.19/) (written by Buoyant),
+  [generating certificates](https://linkerd.io/2-edge/tasks/generate-certificates/),
+  [proxy configuration](https://linkerd.io/2-edge/reference/proxy-configuration/) and
+  [proxy metrics](https://linkerd.io/2-edge/reference/proxy-metrics/)
+- [Consul: post-quantum key exchange](https://developer.hashicorp.com/consul/docs/secure/encryption/post-quantum)
+  (Consul 2.1 and later) and the `consul-k8s` v2.1.1 Mesh, ProxyDefaults and ServiceDefaults types
+- [Kuma 3.0.1 release](https://github.com/kumahq/kuma/releases/tag/v3.0.1) (Envoy 1.39.6) and its
+  `MeshTLS` and annotation sources
+- Cilium: [WireGuard](https://docs.cilium.io/en/stable/security/network/encryption-wireguard/),
+  [IPsec](https://docs.cilium.io/en/stable/security/network/encryption-ipsec/),
+  [Cluster Mesh setup](https://docs.cilium.io/en/stable/network/clustermesh/setup/) and
+  [mutual authentication](https://docs.cilium.io/en/stable/network/servicemesh/mutual-authentication/mutual-authentication/).
+  From the 1.20.5 source and chart: no WireGuard pre-shared key in the agent, the `cilium-config`
+  keys, the certificate methods, and the Envoy 1.39.6 image
+- [WireGuard protocol](https://www.wireguard.com/protocol/) (the optional pre-shared key "for, say,
+  post-quantum resistance")
+- [Calico: encrypt in-cluster pod traffic](https://docs.tigera.io/calico/latest/network-policy/encrypt-cluster-pod-traffic),
+  and Felix's WireGuard code at v3.33.1 (no pre-shared key)
+- Submariner: [gateway engine](https://submariner.io/getting-started/architecture/gateway-engine/)
+  and [subctl](https://submariner.io/operations/deployment/subctl/), and the WireGuard cable driver
+  at v0.25.0 (its pre-shared key); [Libreswan changes](https://github.com/libreswan/libreswan/blob/main/CHANGES)
+  (ML-KEM-768 in IKE from 5.4); [RFC 4106](https://www.rfc-editor.org/rfc/rfc4106)
+- Skupper 2.3.0 source: the `v2alpha1` types and `internal/certs/certs.go` (RSA 2048)
+
+## Kubernetes pod certificates
+
+- [Projected volumes](https://kubernetes.io/docs/concepts/storage/projected-volumes/)
+  (`podCertificate`, stable since Kubernetes 1.37, its key types)
+- [PodCertificateRequest v1](https://kubernetes.io/docs/reference/kubernetes-api/certificates/pod-certificate-request-v1/)
+  (limits, and the one well-known signer, "currently unimplemented")
 
 Public manifest counts come from [GitHub code search](https://docs.github.com/en/search-github/searching-on-github/searching-code),
 read on 2026-12-07 and repeatable with [`manifest-evidence.py`](manifest-evidence.py).

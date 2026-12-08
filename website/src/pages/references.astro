@@ -56,7 +56,8 @@ const groups: { heading: string; refs: Ref[] }[] = [
       { title: 'FIPS 203, ML-KEM', url: 'https://csrc.nist.gov/pubs/fips/203/final', note: 'Key encapsulation, the post-quantum part of hybrid key exchange.' },
       { title: 'FIPS 204, ML-DSA', url: 'https://csrc.nist.gov/pubs/fips/204/final', note: 'Digital signatures.' },
       { title: 'FIPS 205, SLH-DSA', url: 'https://csrc.nist.gov/pubs/fips/205/final', note: 'Hash based digital signatures.' },
-      { title: 'NIST IR 8547, transition to post-quantum cryptography standards', url: 'https://csrc.nist.gov/pubs/ir/8547/ipd', note: 'Linked at its initial public draft. Check for a newer version.' },
+      { title: 'NIST IR 8547, transition to post-quantum cryptography standards', url: 'https://csrc.nist.gov/pubs/ir/8547/final', note: 'Final version, published 27 October 2026.' },
+      { title: 'RFC 10024, hybrid key agreement for TLS 1.3', url: 'https://www.rfc-editor.org/rfc/rfc10024.html', note: 'August 2026. Defines X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024.' },
       { title: 'NIST post-quantum cryptography project', url: 'https://csrc.nist.gov/projects/post-quantum-cryptography', note: 'Program overview.' },
     ],
   },
@@ -68,8 +69,9 @@ const groups: { heading: string; refs: Ref[] }[] = [
       { title: 'cert-manager: Certificate usage', url: 'https://cert-manager.io/docs/usage/certificate/', note: 'Key rotation policy.' },
       { title: 'cert-manager: Ingress usage', url: 'https://cert-manager.io/docs/usage/ingress/', note: 'Annotations on Ingress.' },
       { title: 'cert-manager: Gateway usage', url: 'https://cert-manager.io/docs/usage/gateway/', note: 'Annotations on Gateway.' },
-      { title: 'cert-manager 1.20 release notes', url: 'https://acme.cert-manager.io/docs/releases/release-notes/release-notes-1.20', note: 'ListenerSet support, alpha.' },
+      { title: 'cert-manager 1.20 release notes', url: 'https://cert-manager.io/docs/releases/release-notes/release-notes-1.20/', note: 'ListenerSet support, alpha. The Gateway usage page lists the Helm values that turn it on.' },
       { title: 'Kyverno ValidatingPolicy', url: 'https://kyverno.io/docs/policy-types/validating-policy/', note: 'The CEL policy type used here.' },
+      { title: 'Kyverno ClusterPolicy', url: 'https://kyverno.io/docs/policy-types/cluster-policy/', note: 'Marked deprecated in the documentation. Since Kyverno 1.19 the legacy policy types show deprecation warnings.' },
     ],
   },
   {
@@ -78,6 +80,12 @@ const groups: { heading: string; refs: Ref[] }[] = [
       { title: 'Traefik: TLS algorithms and post-quantum key exchange', url: 'https://doc.traefik.io/traefik/security/tls-algorithms/', note: 'Defaults, curvePreferences and how to verify.' },
       { title: 'NGINX: post-quantum cryptography in NGINX', url: 'https://blog.nginx.org/blog/pqc-nginx', note: 'X25519MLKEM768 with OpenSSL 3.5 or later.' },
       { title: 'Solo.io: post-quantum cryptography in Istio', url: 'https://www.solo.io/blog/post-quantum-cryptography-istio-what-works-today-how-to-enforce', note: 'Vendor blog, not upstream Istio documentation.' },
+      { title: 'Go 1.26 release notes', url: 'https://go.dev/doc/go1.26', note: 'SecP256r1MLKEM768 and SecP384r1MLKEM1024 on by default in crypto/tls.' },
+      { title: 'Google Cloud: post-quantum TLS for load balancers', url: 'https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls', note: 'X25519MLKEM768 enabled by default since October 2026, per load balancer type.' },
+      { title: 'GKE: Gateway API', url: 'https://docs.cloud.google.com/kubernetes-engine/docs/concepts/gateway-api', note: 'Which load balancer each GatewayClass creates.' },
+      { title: 'HAProxy: post-quantum cryptography and TLS termination', url: 'https://www.haproxy.com/blog/how-to-enable-post-quantum-cryptography-and-tls-termination-with-haproxy', note: 'Vendor blog. HAProxy Enterprise 3.2 and Community 3.3 builds by HAProxy. Does not mention the ingress controller.' },
+      { title: 'Contour configuration file', url: 'https://projectcontour.io/docs/main/configuration/', note: 'tls cipher-suites, TLS 1.2 only.' },
+      { title: 'Kong: manage kong.conf', url: 'https://developer.konghq.com/gateway/manage-kong-conf/', note: 'Settings as environment variables with the KONG_ prefix.' },
       { title: 'Istio Gateway reference', url: 'https://istio.io/latest/docs/reference/config/networking/gateway/', note: 'Server TLS settings.' },
       { title: 'Envoy Gateway API reference', url: 'https://gateway.envoyproxy.io/docs/api/extension_types/', note: 'ClientTrafficPolicy TLS settings.' },
       { title: 'Contour: TLS termination', url: 'https://projectcontour.io/docs/main/config/tls-termination/', note: 'HTTPProxy TLS.' },
@@ -112,11 +120,47 @@ const groups: { heading: string; refs: Ref[] }[] = [
       { title: 'ingress-nginx repository', url: 'https://github.com/kubernetes/ingress-nginx', note: 'Archived and read-only since 24 March 2026.' },
     ],
   },
+  {
+    heading: 'Service meshes and cluster meshes',
+    refs: [
+      { title: 'Envoy 1.40.0 release notes', url: 'https://www.envoyproxy.io/docs/envoy/v1.40.0/version_history/v1.40/v1.40.0', note: 'X25519MLKEM768 added to the default ECDH curves of clients and servers.' },
+      { title: 'Istio 1.27 change notes', url: 'https://istio.io/latest/news/releases/1.27.x/announcing-1.27/change-notes/', note: 'COMPLIANCE_POLICY=pqc.' },
+      { title: 'Istio 1.32 change notes', url: 'https://istio.io/latest/news/releases/1.32.x/announcing-1.32/change-notes/', note: 'ecdhCurves on Gateway servers.' },
+      { title: 'Istio mesh configuration reference', url: 'https://istio.io/latest/docs/reference/config/istio.mesh.v1alpha1/', note: 'tlsDefaults, and "Mesh mTLS does not respect ECDH curves".' },
+      { title: 'Istio PeerAuthentication reference', url: 'https://istio.io/latest/docs/reference/config/security/peer_authentication/', note: 'mTLS modes. An unset mode is treated as PERMISSIVE.' },
+      { title: 'Istio: managing mesh certificates', url: 'https://istio.io/latest/docs/ops/configuration/traffic-management/manage-mesh-certificates/', note: 'Self-signed CA with RSA 2048, ECC_SIGNATURE_ALGORITHM and ECC_CURVE.' },
+      { title: 'Istio: multi-primary on different networks', url: 'https://istio.io/latest/docs/setup/install/multicluster/multi-primary_multi-network/', note: 'East-west gateways and AUTO_PASSTHROUGH.' },
+      { title: 'Linkerd: automatic mTLS', url: 'https://linkerd.io/2-edge/features/automatic-mtls/', note: 'Key exchange via hybrid ML-KEM-768 and X25519.' },
+      { title: 'Announcing Linkerd 2.19', url: 'https://linkerd.io/2025/10/31/announcing-linkerd-2.19/', note: 'Post-quantum key exchange by default. Written by Buoyant.' },
+      { title: 'Linkerd: generating certificates', url: 'https://linkerd.io/2-edge/tasks/generate-certificates/', note: 'All certificates must use ECDSA P-256.' },
+      { title: 'Linkerd proxy configuration', url: 'https://linkerd.io/2-edge/reference/proxy-configuration/', note: 'skip-inbound-ports, skip-outbound-ports and opaque-ports.' },
+      { title: 'Linkerd proxy metrics', url: 'https://linkerd.io/2-edge/reference/proxy-metrics/', note: 'rustls_info and its tls_kx_groups label.' },
+      { title: 'Consul: post-quantum key exchange', url: 'https://developer.hashicorp.com/consul/docs/secure/encryption/post-quantum', note: 'Consul 2.1 and later. Mesh TLS settings and how to verify.' },
+      { title: 'Kuma 3.0.1 release', url: 'https://github.com/kumahq/kuma/releases/tag/v3.0.1', note: 'Envoy 1.39.6.' },
+      { title: 'Cilium: WireGuard transparent encryption', url: 'https://docs.cilium.io/en/stable/security/network/encryption-wireguard/', note: 'Also how keys reach other clusters in a Cluster Mesh.' },
+      { title: 'Cilium: IPsec transparent encryption', url: 'https://docs.cilium.io/en/stable/security/network/encryption-ipsec/', note: 'Keys from the cilium-ipsec-keys Secret.' },
+      { title: 'Cilium: Cluster Mesh setup', url: 'https://docs.cilium.io/en/stable/network/clustermesh/setup/', note: 'mTLS for control plane connections.' },
+      { title: 'Cilium: mutual authentication', url: 'https://docs.cilium.io/en/stable/network/servicemesh/mutual-authentication/mutual-authentication/', note: 'Beta. Relies on WireGuard or IPsec for encryption.' },
+      { title: 'WireGuard protocol', url: 'https://www.wireguard.com/protocol/', note: 'The optional pre-shared key "for, say, post-quantum resistance".' },
+      { title: 'Calico: encrypt in-cluster pod traffic', url: 'https://docs.tigera.io/calico/latest/network-policy/encrypt-cluster-pod-traffic', note: 'wireguardEnabled and wireguardEnabledV6.' },
+      { title: 'Submariner: gateway engine', url: 'https://submariner.io/getting-started/architecture/gateway-engine/', note: 'Cable drivers. VXLAN is "an un-encrypted tunnel implementation".' },
+      { title: 'Submariner: subctl', url: 'https://submariner.io/operations/deployment/subctl/', note: 'libreswan is the default cable driver.' },
+      { title: 'Libreswan changes', url: 'https://github.com/libreswan/libreswan/blob/main/CHANGES', note: 'Version 5.4 added ML-KEM-768 to IKE.' },
+      { title: 'RFC 4106, AES-GCM in IPsec ESP', url: 'https://www.rfc-editor.org/rfc/rfc4106', note: 'How the key material splits into key and salt.' },
+    ],
+  },
+  {
+    heading: 'Kubernetes pod certificates',
+    refs: [
+      { title: 'Kubernetes: projected volumes', url: 'https://kubernetes.io/docs/concepts/storage/projected-volumes/', note: 'podCertificate, stable since Kubernetes 1.37, and its key types.' },
+      { title: 'Kubernetes: PodCertificateRequest v1', url: 'https://kubernetes.io/docs/reference/kubernetes-api/certificates/pod-certificate-request-v1/', note: 'The request, its limits, and the one well-known signer, which is unimplemented.' },
+    ],
+  },
 ];
 ---
 <Base
   title="References"
-  description="Primary sources used by this site: the CISA, NSA and ONCD joint statement, the Anthropic and OpenAI statements, NIST standards, cert-manager, Kyverno and ingress controller documentation."
+  description="Primary sources used by this site: the CISA, NSA and ONCD joint statement, the Anthropic and OpenAI statements, NIST standards, cert-manager, Kyverno, ingress controller, service mesh and Kubernetes documentation."
 >
   <div class:list={[ui.wrap, ui.page]}>
     <header class={ui.pageHead}>
