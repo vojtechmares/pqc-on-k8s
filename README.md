@@ -1,8 +1,8 @@
 # pqc-on-k8s
 
-Post-quantum cryptography on Kubernetes: find weak TLS certificate keys, stop new ones from being
-created, move your ingress to hybrid post-quantum key exchange, and find service mesh and cluster
-mesh settings that leave traffic without it.
+Post-quantum cryptography on Kubernetes: find weak TLS certificate and cluster keys, stop new ones
+from being created, move your ingress to hybrid post-quantum key exchange, and find mesh, control
+plane, load balancer, database and gateway settings that leave traffic without it.
 
 Website: <https://www.pqc-on-k8s.dev>
 
@@ -33,9 +33,9 @@ it was used for.
 
 | Directory | What |
 | --- | --- |
-| [`policy/`](policy/) | Kyverno `ValidatingPolicy` manifests (CEL) for cert-manager Certificates, for cert-manager annotations on Ingress, Gateway, HTTPRoute and controller specific resources, for pod certificates, and opt-in checks for service meshes and cluster meshes. |
+| [`policy/`](policy/) | Kyverno `ValidatingPolicy` manifests (CEL) for cert-manager Certificates, for cert-manager annotations on Ingress, Gateway, HTTPRoute and controller specific resources, for pod certificates, and opt-in checks for service meshes, cluster meshes, the control plane, AWS load balancers, databases, brokers and gateways. |
 | [`cli/`](cli/) | `pqc-check`, a standalone Go binary that applies the same rules to a cluster or manifest files, for clusters without Kyverno. |
-| [`website/`](website/) | The Astro site with guides on hybrid key exchange, cipher suites, per-controller settings, service meshes, encryption between nodes and clusters, and pod certificates. Hosted on Cloudflare Workers. |
+| [`website/`](website/) | The Astro site with guides on hybrid key exchange, cipher suites, per-controller settings, service meshes, encryption between nodes and clusters, pod certificates, the control plane, Secrets at rest, cloud load balancers, databases and brokers, backend TLS and image signing keys. Hosted on Cloudflare Workers. |
 
 > **Gateway API implementations: only conformant ones are referenced.** The website and these
 > documents name an implementation of the Gateway API only if the
@@ -54,12 +54,16 @@ it was used for.
 | `PQC006` | A TLS Secret reference could not be resolved. Informational. CLI only. |
 | `PQC007` | A cert-manager annotation value cannot be parsed. CLI only. |
 | `PQC008` | Traffic can skip mesh or tunnel encryption: permissive mTLS, a proxy exclusion annotation, or an unencrypted tunnel. |
-| `PQC009` | TLS settings of a mesh or Istio Gateway rule out the hybrid key exchange. |
+| `PQC009` | TLS settings rule out the hybrid key exchange: in a mesh, an Istio Gateway, a Kubernetes component, an AWS load balancer, CloudNativePG, Strimzi, RabbitMQ, Envoy Gateway or Traefik. |
 | `PQC010` | Encryption between nodes or clusters uses a classical key exchange only, such as WireGuard in Cilium or Calico. |
 | `PQC011` | Workload certificates get a weak key: Istio's sidecar key settings or a `podCertificate` key type. |
+| `PQC012` | A cluster key is weak: kubeadm's key algorithm, a service account issuer key, or a webhook or aggregated API CA. The last two CLI only. |
+| `PQC013` | Secrets are not encrypted at rest. The `EncryptionConfiguration` checks are CLI only. |
+| `PQC014` | Image signatures are verified with a weak key. CLI only. |
 
 The mesh checks cover Istio, Linkerd, Consul, Kuma, Cilium, Calico, Submariner and Skupper. Their
-Kyverno policies are opt-in, in `policy/kyverno/meshes/`.
+Kyverno policies are opt-in, in `policy/kyverno/meshes/`, like the control plane, load balancer,
+database and gateway policies in `platform/`, `cloud/`, `data/` and `gateways/`.
 
 Two profiles:
 
@@ -135,6 +139,16 @@ so Go's test cache would not notice that they changed.
   Kubernetes 1.37. That Istio 1.32 sidecars negotiate `X25519MLKEM768` by default is read from
   Istio's code and its Envoy version, not from Istio's documentation. None of the meshes was
   installed to test it.
+- Control plane, load balancers, databases, gateways and image signing: the field names, flags and
+  defaults were read on 2026-12-08 in Kubernetes 1.34 to 1.37 sources and documentation, AWS Load
+  Balancer Controller 3.7.1, CloudNativePG 1.30.2, the PostgreSQL 18, Strimzi, RabbitMQ, Redis and
+  Valkey documentation, Envoy Gateway 1.10.0, Traefik's CRDs, Kyverno 1.20.0, cosign 3.1.6 and the
+  Fulcio and Notary specifications. None of them was installed to test the checks, and the CLI's
+  read of `/openid/v1/jwks` was tested only against a fake client.
+- Kubernetes distributions: key types, default TLS flags, encryption at rest and where each takes
+  component flags and kubelet settings were read on 2026-12-08 in the source and documentation of
+  K3s v1.37.3+k3s1, RKE2 v1.37.3+rke2r1, Talos Linux v1.14.7 and k0s v1.37.3+k0s.0. None of them
+  was installed, and supplying your own ECDSA P-384 CAs to them was not tested.
 
 ## Known gaps and next steps
 
@@ -172,6 +186,16 @@ so Go's test cache would not notice that they changed.
   mesh wide `STRICT` `PeerAuthentication` is not reported.
 - Linkerd: its certificates are not checked, because Linkerd requires ECDSA P-256, and its
   default inbound policy `all-unauthenticated` is not reported.
+- Azure and Google Cloud load balancers are not checked: Azure Application Gateway for Containers
+  offers only classical curves, and the GKE SSL policy that would show Google's setting lives
+  outside the cluster. Redis and Valkey are not checked, because no operator resource shows their
+  TLS groups.
+- K3s and RKE2 configuration files have no `kind` and are not read with `-f`, and K3s and k0s run
+  the API server without a Pod, so their component flags and encryption at rest are not visible in
+  cluster mode. For k0s, `-f k0s.yaml` covers them.
+- The JDK in Strimzi's images, the Erlang/OTP in RabbitMQ's, the OpenSSL in PostgreSQL, NGINX
+  and Redis images, and the Envoy in Envoy Gateway 1.10 were not confirmed, and no check can see
+  them. The key types of the CAs that Strimzi and individual webhooks create were not confirmed.
 - Not flagged, because their post-quantum status is unconfirmed or not a key exchange question:
   Cilium IPsec, Cilium ztunnel encryption and Submariner's `libreswan` cable driver. Consul
   cluster peering, Kuma multi-zone and Calico Enterprise cluster mesh are not covered.

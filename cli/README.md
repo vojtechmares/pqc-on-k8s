@@ -1,8 +1,8 @@
 # pqc-check
 
-A standalone Go tool that finds weak TLS certificate keys in Kubernetes, and service mesh and
-cluster mesh settings that leave traffic without post-quantum protection, for clusters where
-Kyverno is not installed. It applies the same rules as the policies in `../policy`.
+A standalone Go tool that finds weak TLS certificate and cluster keys in Kubernetes, and mesh,
+load balancer, database and gateway settings that leave traffic without post-quantum protection,
+for clusters where Kyverno is not installed. It applies the same rules as the policies in `../policy`.
 
 Full documentation: <https://www.pqc-on-k8s.dev/guides/cli/>
 
@@ -37,10 +37,23 @@ means a usage or runtime error. Run `pqc-check -h` for all flags.
 resources of Traefik, Contour, Kong (`TCPIngress`), Cilium (network policies), Pomerium, Citrix, F5 BIG-IP CIS, Avi AKO, Skipper, Istio, Apache APISIX, NGINX Ingress Controller (F5) and
 Emissary-ingress (`Host`, `TLSContext`). It also checks the service mesh settings of Istio,
 Linkerd, Consul and Kuma, encryption between nodes and clusters in Cilium, Calico, Submariner and
-Skupper, and `podCertificate` volumes in pods and workloads (`internal/check/mesh.go`). The list
-is the registry in `internal/check/registry.go`. Kinds the cluster does not serve are skipped.
-ConfigMaps are listed only by the name `cilium-config` and the label `istio.io/rev`, and pods
-that a controller owns are dropped while listing.
+Skupper, and `podCertificate` volumes in pods and workloads (`internal/check/mesh.go`).
+
+`internal/check/platform.go` checks the cluster itself: kubeadm's key algorithm, the service
+account issuer keys from `/openid/v1/jwks`, the CAs of webhooks, aggregated APIs and conversion
+webhooks, `--tls-curve-preferences` and `tlsCurvePreferences`, encryption at rest, and the keys
+that Kyverno and Sigstore policy-controller verify image signatures with.
+`internal/check/services.go` checks the TLS settings of AWS load balancers, CloudNativePG,
+Strimzi, RabbitMQ, Envoy Gateway and Traefik.
+
+The list is the registry in `internal/check/registry.go`. Kinds the cluster does not serve are
+skipped. ConfigMaps are listed only by the names `cilium-config`, `kubeadm-config`,
+`kubelet-config` and `kube-root-ca.crt` and the labels `istio.io/rev` and
+`k0s.k0sproject.io/worker-profile`, and pods that a controller owns are dropped while listing,
+except the mirror Pods of static Pods. With `-f`, kubeadm's `ClusterConfiguration`, a
+`KubeletConfiguration`, an `EncryptionConfiguration`, k0s's `ClusterConfig`, a Talos machine
+configuration and a saved JSON Web Key Set are read too. `internal/check/distributions.go` holds
+the checks for k0s, Talos and the cluster CA.
 
 Besides single resources it follows TLS Secret references to the Certificate that fills them, and
 with `--inspect-secrets` to the certificate in the Secret, including the fixed-name CA Secrets of
