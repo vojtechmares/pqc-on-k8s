@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://www.pqc-on-k8s.dev/sitemap-index.xml
