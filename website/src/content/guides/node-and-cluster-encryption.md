@@ -1,6 +1,6 @@
 ---
 title: Encryption between nodes and clusters
-description: What WireGuard, IPsec and the cluster mesh tunnels of Cilium, Calico, Submariner and Skupper protect against a future quantum attacker, and what they leave to TLS.
+description: What WireGuard, IPsec and the cluster mesh tunnels of Cilium, Calico, Submariner and Skupper protect from a future quantum attacker, and what they leave to TLS.
 section: Hardening
 order: 6
 ---

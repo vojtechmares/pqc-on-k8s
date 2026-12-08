@@ -1,6 +1,6 @@
 ---
 title: Pod certificates
-description: The podCertificate projected volume, stable since Kubernetes 1.37, which key types it accepts, what a signer has to provide, and how the baseline and strict profiles treat it.
+description: The podCertificate projected volume, stable since Kubernetes 1.37, the key types it accepts, what a signer must provide, and how the profiles treat it.
 section: Hardening
 order: 7
 ---

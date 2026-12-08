@@ -1,6 +1,6 @@
 ---
 title: Control plane keys and TLS
-description: The keys kubeadm, K3s, RKE2, Talos Linux and k0s create for the cluster, the service account token signing key, the CAs that the API server trusts for webhooks and aggregated APIs, and the curve settings of Kubernetes components.
+description: The keys kubeadm, K3s, RKE2, Talos and k0s create for the cluster, the service account signing key, webhook and aggregated API CAs, and component curves.
 section: Hardening
 order: 8
 ---

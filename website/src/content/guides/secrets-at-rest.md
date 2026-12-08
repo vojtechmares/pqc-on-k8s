@@ -1,6 +1,6 @@
 ---
 title: Secrets at rest
-description: Why the private keys in TLS Secrets need encryption at rest, which EncryptionConfiguration providers Kubernetes offers, what managed clusters do by default, and what the checks flag.
+description: Why the private keys in TLS Secrets need encryption at rest, which providers Kubernetes offers, what managed clusters do by default, and what the checks flag.
 section: Hardening
 order: 10
 ---

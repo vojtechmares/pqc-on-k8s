@@ -1,6 +1,6 @@
 ---
 title: Backend TLS and TLS origination
-description: The second TLS connection, from the gateway or proxy to the backend, and where Gateway API, Envoy Gateway, Istio, Traefik, NGINX and Contour let you set its versions and curves for a hybrid post-quantum key exchange.
+description: The TLS connection from a gateway or proxy to the backend, and where Gateway API, Envoy Gateway, Istio, Traefik, NGINX and Contour set its versions and curves.
 section: Hardening
 order: 13
 ---

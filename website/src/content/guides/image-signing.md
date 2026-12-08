@@ -1,6 +1,6 @@
 ---
 title: Image signing keys
-description: The keys that admission policies verify container image signatures with, what cosign, Notation and Fulcio use today, where ML-DSA stands, and what the checks flag.
+description: The keys that admission policies verify image signatures with, what cosign, Notation and Fulcio use today, where ML-DSA stands, and what the checks flag.
 section: Hardening
 order: 14
 ---

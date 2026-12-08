@@ -1,6 +1,6 @@
 ---
 title: Cloud load balancers
-description: Which TLS policies of AWS, Google Cloud and Azure load balancers offer a hybrid post-quantum key exchange, how to set them from Kubernetes, and what the checks flag.
+description: Which AWS, Google Cloud and Azure load balancer TLS policies offer hybrid post-quantum key exchange, how to set them from Kubernetes, and what the checks flag.
 section: Hardening
 order: 11
 ---

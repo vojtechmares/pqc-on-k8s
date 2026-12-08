@@ -1,6 +1,6 @@
 ---
 title: Kyverno policies
-description: Kyverno policies that flag weak cert-manager keys on Certificates, Ingresses and Gateways, with a strict ECDSA P-384 profile, checks for annotations that cert-manager ignores, and opt-in checks for service meshes, the control plane, cloud load balancers, databases and gateways.
+description: Kyverno policies for weak cert-manager keys and ignored annotations, with a strict ECDSA P-384 profile and opt-in checks for meshes, platforms and services.
 section: Tools
 order: 16
 ---

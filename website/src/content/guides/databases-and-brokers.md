@@ -1,6 +1,6 @@
 ---
 title: Databases and message brokers
-description: Hybrid post-quantum key exchange for PostgreSQL with CloudNativePG, Kafka with Strimzi, RabbitMQ, Redis and Valkey on Kubernetes, what each server offers by default, and what the checks flag.
+description: Hybrid post-quantum key exchange for PostgreSQL with CloudNativePG, Kafka with Strimzi, RabbitMQ, Redis and Valkey, their defaults and what the checks flag.
 section: Hardening
 order: 12
 ---

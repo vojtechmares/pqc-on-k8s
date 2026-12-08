@@ -1,6 +1,6 @@
 ---
 title: Service mesh mTLS and post-quantum key exchange
-description: Which service meshes negotiate a hybrid post-quantum key exchange between proxies, how to require it, and the settings that let traffic skip mesh mTLS. Covers Istio, Linkerd, Consul, Kuma and Cilium.
+description: How Istio, Linkerd, Consul, Kuma and Cilium negotiate a hybrid post-quantum key exchange between proxies, how to require it, and what skips mesh mTLS.
 section: Hardening
 order: 5
 ---

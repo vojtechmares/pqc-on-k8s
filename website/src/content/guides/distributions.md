@@ -1,6 +1,6 @@
 ---
 title: Control plane settings per distribution
-description: What kubeadm, K3s, RKE2, Talos Linux and k0s create and set by default for control plane keys, TLS and Secrets encryption, how to change each, and what pqc-check can see on each.
+description: What kubeadm, K3s, RKE2, Talos Linux and k0s set by default for control plane keys, TLS and Secrets encryption, how to change it, and what pqc-check sees.
 section: Hardening
 order: 9
 ---

@@ -1,6 +1,6 @@
 ---
 title: Ingress controllers and Gateway API implementations covered
-description: Which resources the Kyverno policies and pqc-check inspect for each ingress controller and Gateway API implementation, and where each keeps its TLS Secret reference.
+description: Which resources the Kyverno policies and pqc-check inspect for each ingress controller and Gateway API implementation, and where each keeps its TLS Secret.
 section: Hardening
 order: 15
 ---
