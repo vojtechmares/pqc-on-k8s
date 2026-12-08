@@ -16,10 +16,10 @@ const source = 'text-small text-muted';
 
 // Real output of the Quick start command, run in a checkout of this repository on 8 December 2026:
 //   pqc-check -f policy/tests/fixtures
-// The lines are as printed. The page shows the first 2 of 42 findings, then the totals, and says how
+// The lines are as printed. The page shows the first 2 of 59 findings, then the totals, and says how
 // many it leaves out. Run the command again after changing the rules or the fixtures, and paste the lines in.
 const runHead = [
-  "pqc-check: 80 manifest objects from 1 path(s), profile baseline",
+  "pqc-check: 103 manifest objects from 1 path(s), profile baseline",
   "",
   "ERROR   PQC001  Certificate pqc-test/cert-no-private-key",
   "        spec.privateKey: RSA 2048 bit key (cert-manager default for unset algorithm and size) is at or below the 2048 bit limit",
@@ -31,10 +31,10 @@ const runHead = [
 ];
 const runTail = [
   "",
-  "scanned 80 resources (1 ApisixTls, 9 Certificate, 1 CiliumClusterwideNetworkPolicy, 2 CiliumNetworkPolicy, 6 ConfigMap, 1 CronJob, 1 DaemonSet, 3 Deployment, 2 FelixConfiguration, 8 Gateway, 1 HTTPProxy, 2 HTTPRoute, 1 Host, 2 HostRule, 8 Ingress, 2 IngressRoute, 2 Listener, 3 Mesh, 3 MeshTLS, 1 Namespace, 3 PeerAuthentication, 2 Pod, 2 Pomerium, 1 ProxyDefaults, 2 RouteGroup, 1 ServiceDefaults, 1 StatefulSet, 2 Submariner, 2 TCPIngress, 2 TLSContext, 2 TLSProfile, 1 VirtualServer)",
-  "9 errors, 33 warnings, 29 info (29 hidden by --min-severity)",
+  "scanned 103 resources (1 ApisixTls, 9 Certificate, 1 CiliumClusterwideNetworkPolicy, 2 CiliumNetworkPolicy, 1 ClientTrafficPolicy, 2 Cluster, 11 ConfigMap, 1 CronJob, 1 DaemonSet, 3 Deployment, 1 EnvoyProxy, 2 FelixConfiguration, 8 Gateway, 1 HTTPProxy, 2 HTTPRoute, 1 Host, 2 HostRule, 10 Ingress, 1 IngressClassParams, 2 IngressRoute, 1 Kafka, 2 Listener, 1 LoadBalancerConfiguration, 3 Mesh, 3 MeshTLS, 1 Namespace, 3 PeerAuthentication, 6 Pod, 2 Pomerium, 1 ProxyDefaults, 1 RabbitmqCluster, 2 RouteGroup, 1 ServersTransport, 1 Service, 1 ServiceDefaults, 1 StatefulSet, 2 Submariner, 2 TCPIngress, 2 TLSContext, 2 TLSOption, 2 TLSProfile, 1 VirtualServer)",
+  "10 errors, 49 warnings, 29 info (29 hidden by --min-severity)",
 ];
-const runHidden = 40;
+const runHidden = 57;
 // Program output: no tint, as it is not something to type. A finding's following lines and a long line's
 // wrapped part hang under the text after the severity, like in a terminal. On a phone the hang is 4
 // characters, so half of the 8 space indent of a finding's following lines is hidden there.
@@ -200,8 +200,14 @@ const facts = [
             Hybrid X25519MLKEM768 for your ingress, which is the post-quantum step you can take
             today, plus TLS versions, cipher suites and per-controller settings. Separate guides cover
             <a href="/guides/service-mesh/">service meshes</a>,
-            <a href="/guides/node-and-cluster-encryption/">encryption between nodes and clusters</a> and
-            <a href="/guides/pod-certificates/">pod certificates</a>.
+            <a href="/guides/node-and-cluster-encryption/">encryption between nodes and clusters</a>,
+            <a href="/guides/pod-certificates/">pod certificates</a>,
+            <a href="/guides/control-plane/">the control plane</a>,
+            <a href="/guides/secrets-at-rest/">Secrets at rest</a>,
+            <a href="/guides/cloud-load-balancers/">cloud load balancers</a>,
+            <a href="/guides/databases-and-brokers/">databases and message brokers</a>,
+            <a href="/guides/backend-tls/">backend TLS</a> and
+            <a href="/guides/image-signing/">image signing keys</a>.
           </p>
         </li>
       </ul>

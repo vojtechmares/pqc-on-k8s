@@ -71,13 +71,18 @@ The order matters. The first steps are cheap and the later ones depend on your v
    [TLS settings per controller](/guides/tls-settings/).
 5. **Cover what is not at the ingress.** Service mesh mTLS, see
    [service mesh mTLS](/guides/service-mesh/), and encryption between nodes and clusters, see
-   [encryption between nodes and clusters](/guides/node-and-cluster-encryption/). Then internal
-   PKI, database and message broker connections, webhooks, and anything that calls out to third
-   parties.
+   [encryption between nodes and clusters](/guides/node-and-cluster-encryption/). Then cloud
+   load balancers, see [cloud load balancers](/guides/cloud-load-balancers/), database and message
+   broker connections, see [databases and message brokers](/guides/databases-and-brokers/),
+   connections from gateways to backends, see [backend TLS](/guides/backend-tls/), the control
+   plane and its webhooks, see [control plane keys](/guides/control-plane/), and anything that
+   calls out to third parties. Encrypt Secrets at rest while you are there, see
+   [Secrets at rest](/guides/secrets-at-rest/).
 6. **Plan signature migration.** Post-quantum certificates depend on your CA, your clients and
    cert-manager support. cert-manager's `privateKey.algorithm` accepts only `RSA`, `ECDSA` and
    `Ed25519` today, so there is little to do here yet except to stay informed and to keep
-   certificate lifetimes short enough to rotate.
+   certificate lifetimes short enough to rotate. The same goes for the keys that verify image
+   signatures, see [image signing keys](/guides/image-signing/).
 
 ## Why key exchange comes first
 
