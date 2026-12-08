@@ -1,0 +1,21 @@
+# ECDSA P-384
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: gateway-shim-ecdsa-384
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+    cert-manager.io/private-key-size: "384"
+spec:
+  gatewayClassName: example
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: gateway-shim-ecdsa-384.example.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: gateway-shim-ecdsa-384-tls

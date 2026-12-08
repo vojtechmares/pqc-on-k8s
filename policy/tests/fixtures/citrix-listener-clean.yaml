@@ -1,0 +1,11 @@
+# Citrix Listener: no cert-manager annotations
+apiVersion: citrix.com/v1
+kind: Listener
+metadata:
+  name: citrix-listener-clean
+  namespace: pqc-test
+# Only the certificate field is shown, the other fields of the CRD are left out.
+spec:
+  certificates:
+    - secret:
+        name: citrix-tls

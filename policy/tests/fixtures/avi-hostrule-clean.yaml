@@ -1,0 +1,13 @@
+# Avi Kubernetes Operator HostRule: no cert-manager annotations
+apiVersion: ako.vmware.com/v1beta1
+kind: HostRule
+metadata:
+  name: avi-hostrule-clean
+  namespace: pqc-test
+# Only the TLS field is shown, the other fields of the CRD are left out.
+spec:
+  virtualhost:
+    tls:
+      sslKeyCertificate:
+        name: avi-tls
+        type: secret

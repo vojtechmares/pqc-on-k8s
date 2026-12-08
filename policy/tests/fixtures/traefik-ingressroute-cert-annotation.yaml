@@ -1,0 +1,20 @@
+# Traefik IngressRoute: annotations are ignored by cert-manager
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: traefik-ingressroute-cert-annotation
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`traefik.example.com`)
+      kind: Rule
+      services:
+        - name: web
+          port: 80
+  tls:
+    secretName: traefik-tls

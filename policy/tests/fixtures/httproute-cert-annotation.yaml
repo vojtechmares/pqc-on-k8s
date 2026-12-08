@@ -1,0 +1,18 @@
+# cert-manager does not read annotations on HTTPRoute
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: httproute-cert-annotation
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+spec:
+  parentRefs:
+    - name: gateway
+  hostnames:
+    - httproute.example.com
+  rules:
+    - backendRefs:
+        - name: web
+          port: 80

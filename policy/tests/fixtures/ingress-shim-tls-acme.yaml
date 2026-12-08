@@ -1,0 +1,25 @@
+# tls-acme shorthand uses cert-manager defaults: RSA 2048
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress-shim-tls-acme
+  namespace: pqc-test
+  annotations:
+    kubernetes.io/tls-acme: "true"
+spec:
+  ingressClassName: example
+  tls:
+    - hosts:
+        - ingress-shim-tls-acme.example.com
+      secretName: ingress-shim-tls-acme-tls
+  rules:
+    - host: ingress-shim-tls-acme.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80

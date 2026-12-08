@@ -1,0 +1,23 @@
+# no cert-manager annotations: out of scope
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress-no-cert-manager
+  namespace: pqc-test
+spec:
+  ingressClassName: example
+  tls:
+    - hosts:
+        - ingress-no-cert-manager.example.com
+      secretName: ingress-no-cert-manager-tls
+  rules:
+    - host: ingress-no-cert-manager.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80

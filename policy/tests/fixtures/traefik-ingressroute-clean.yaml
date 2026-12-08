@@ -1,0 +1,17 @@
+# Traefik IngressRoute without cert-manager annotations
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: traefik-ingressroute-clean
+  namespace: pqc-test
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`traefik.example.com`)
+      kind: Rule
+      services:
+        - name: web
+          port: 80
+  tls:
+    secretName: traefik-tls

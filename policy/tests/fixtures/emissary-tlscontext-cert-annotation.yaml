@@ -1,0 +1,13 @@
+# Emissary TLSContext: annotations are ignored by cert-manager
+apiVersion: getambassador.io/v3alpha1
+kind: TLSContext
+metadata:
+  name: emissary-tlscontext-cert-annotation
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+spec:
+  hosts:
+    - emissary.example.com
+  secret: emissary-tls

@@ -1,0 +1,16 @@
+# Avi Kubernetes Operator HostRule: annotations are ignored by cert-manager
+apiVersion: ako.vmware.com/v1beta1
+kind: HostRule
+metadata:
+  name: avi-hostrule-cert-annotation
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+# Only the TLS field is shown, the other fields of the CRD are left out.
+spec:
+  virtualhost:
+    tls:
+      sslKeyCertificate:
+        name: avi-tls
+        type: secret

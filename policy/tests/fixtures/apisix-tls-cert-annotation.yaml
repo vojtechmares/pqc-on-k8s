@@ -1,0 +1,15 @@
+# APISIX ApisixTls: annotations are ignored by cert-manager
+apiVersion: apisix.apache.org/v2
+kind: ApisixTls
+metadata:
+  name: apisix-tls-cert-annotation
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+spec:
+  hosts:
+    - apisix.example.com
+  secret:
+    name: apisix-tls
+    namespace: pqc-test

@@ -1,0 +1,21 @@
+# explicit RSA 2048 annotations
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: gateway-shim-rsa-2048
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "RSA"
+    cert-manager.io/private-key-size: "2048"
+spec:
+  gatewayClassName: example
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: gateway-shim-rsa-2048.example.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: gateway-shim-rsa-2048-tls

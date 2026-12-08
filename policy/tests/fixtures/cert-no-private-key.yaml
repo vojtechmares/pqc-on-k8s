@@ -1,0 +1,13 @@
+# privateKey unset: cert-manager defaults to RSA 2048
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cert-no-private-key
+  namespace: pqc-test
+spec:
+  secretName: cert-no-private-key-tls
+  dnsNames:
+    - cert-no-private-key.example.com
+  issuerRef:
+    name: example-issuer
+    kind: ClusterIssuer

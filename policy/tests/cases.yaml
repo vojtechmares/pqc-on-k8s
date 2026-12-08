@@ -1,0 +1,192 @@
+# Expected outcome of every fixture under fixtures/, per profile.
+# pass = no finding at warning level or above, fail = at least one.
+# Used by the Go tests in cli/ and by the CEL checks of the Kyverno policies.
+cases:
+  - file: fixtures/cert-no-private-key.yaml
+    kind: Certificate
+    baseline: fail
+    strict: fail
+  - file: fixtures/cert-rsa-2048.yaml
+    kind: Certificate
+    baseline: fail
+    strict: fail
+  - file: fixtures/cert-rsa-no-size.yaml
+    kind: Certificate
+    baseline: fail
+    strict: fail
+  - file: fixtures/cert-rsa-4096.yaml
+    kind: Certificate
+    baseline: pass
+    strict: fail
+  - file: fixtures/cert-ecdsa-256.yaml
+    kind: Certificate
+    baseline: pass
+    strict: fail
+  - file: fixtures/cert-ecdsa-no-size.yaml
+    kind: Certificate
+    baseline: pass
+    strict: fail
+  - file: fixtures/cert-ecdsa-384.yaml
+    kind: Certificate
+    baseline: pass
+    strict: pass
+  - file: fixtures/cert-ecdsa-521.yaml
+    kind: Certificate
+    baseline: pass
+    strict: fail
+  - file: fixtures/cert-ed25519.yaml
+    kind: Certificate
+    baseline: pass
+    strict: fail
+  - file: fixtures/ingress-shim-no-key-annotations.yaml
+    kind: Ingress
+    baseline: fail
+    strict: fail
+  - file: fixtures/ingress-shim-rsa-2048.yaml
+    kind: Ingress
+    baseline: fail
+    strict: fail
+  - file: fixtures/ingress-shim-rsa-4096.yaml
+    kind: Ingress
+    baseline: pass
+    strict: fail
+  - file: fixtures/ingress-shim-ecdsa-384.yaml
+    kind: Ingress
+    baseline: pass
+    strict: pass
+  - file: fixtures/ingress-shim-ecdsa-no-size.yaml
+    kind: Ingress
+    baseline: pass
+    strict: fail
+  - file: fixtures/ingress-shim-tls-acme.yaml
+    kind: Ingress
+    baseline: fail
+    strict: fail
+  - file: fixtures/ingress-no-cert-manager.yaml
+    kind: Ingress
+    baseline: pass
+    strict: pass
+  - file: fixtures/ingress-issuer-without-tls.yaml
+    kind: Ingress
+    baseline: pass
+    strict: pass
+  - file: fixtures/gateway-shim-no-key-annotations.yaml
+    kind: Gateway
+    baseline: fail
+    strict: fail
+  - file: fixtures/gateway-shim-rsa-2048.yaml
+    kind: Gateway
+    baseline: fail
+    strict: fail
+  - file: fixtures/gateway-shim-ecdsa-384.yaml
+    kind: Gateway
+    baseline: pass
+    strict: pass
+  - file: fixtures/gateway-no-cert-manager.yaml
+    kind: Gateway
+    baseline: pass
+    strict: pass
+  - file: fixtures/httproute-cert-annotation.yaml
+    kind: HTTPRoute
+    baseline: fail
+    strict: fail
+  - file: fixtures/httproute-clean.yaml
+    kind: HTTPRoute
+    baseline: pass
+    strict: pass
+  - file: fixtures/traefik-ingressroute-cert-annotation.yaml
+    kind: IngressRoute
+    baseline: fail
+    strict: fail
+  - file: fixtures/traefik-ingressroute-clean.yaml
+    kind: IngressRoute
+    baseline: pass
+    strict: pass
+  - file: fixtures/contour-httpproxy-cert-annotation.yaml
+    kind: HTTPProxy
+    baseline: fail
+    strict: fail
+  - file: fixtures/cilium-cnp-cert-annotation.yaml
+    kind: CiliumNetworkPolicy
+    baseline: fail
+    strict: fail
+  - file: fixtures/cilium-cnp-clean.yaml
+    kind: CiliumNetworkPolicy
+    baseline: pass
+    strict: pass
+  - file: fixtures/cilium-ccnp-cert-annotation.yaml
+    kind: CiliumClusterwideNetworkPolicy
+    baseline: fail
+    strict: fail
+  - file: fixtures/pomerium-cert-annotation.yaml
+    kind: Pomerium
+    baseline: fail
+    strict: fail
+  - file: fixtures/pomerium-clean.yaml
+    kind: Pomerium
+    baseline: pass
+    strict: pass
+  - file: fixtures/kong-tcpingress-cert-annotation.yaml
+    kind: TCPIngress
+    baseline: fail
+    strict: fail
+  - file: fixtures/kong-tcpingress-clean.yaml
+    kind: TCPIngress
+    baseline: pass
+    strict: pass
+  - file: fixtures/istio-gateway-cert-annotation.yaml
+    kind: Gateway
+    baseline: fail
+    strict: fail
+  - file: fixtures/apisix-tls-cert-annotation.yaml
+    kind: ApisixTls
+    baseline: fail
+    strict: fail
+  - file: fixtures/nginx-virtualserver-cert-annotation.yaml
+    kind: VirtualServer
+    baseline: fail
+    strict: fail
+  - file: fixtures/emissary-host-cert-annotation.yaml
+    kind: Host
+    baseline: fail
+    strict: fail
+  - file: fixtures/emissary-tlscontext-cert-annotation.yaml
+    kind: TLSContext
+    baseline: fail
+    strict: fail
+  - file: fixtures/emissary-tlscontext-clean.yaml
+    kind: TLSContext
+    baseline: pass
+    strict: pass
+  - file: fixtures/citrix-listener-cert-annotation.yaml
+    kind: Listener
+    baseline: fail
+    strict: fail
+  - file: fixtures/citrix-listener-clean.yaml
+    kind: Listener
+    baseline: pass
+    strict: pass
+  - file: fixtures/f5-tlsprofile-cert-annotation.yaml
+    kind: TLSProfile
+    baseline: fail
+    strict: fail
+  - file: fixtures/f5-tlsprofile-clean.yaml
+    kind: TLSProfile
+    baseline: pass
+    strict: pass
+  - file: fixtures/avi-hostrule-cert-annotation.yaml
+    kind: HostRule
+    baseline: fail
+    strict: fail
+  - file: fixtures/avi-hostrule-clean.yaml
+    kind: HostRule
+    baseline: pass
+    strict: pass
+  - file: fixtures/skipper-routegroup-cert-annotation.yaml
+    kind: RouteGroup
+    baseline: fail
+    strict: fail
+  - file: fixtures/skipper-routegroup-clean.yaml
+    kind: RouteGroup
+    baseline: pass
+    strict: pass

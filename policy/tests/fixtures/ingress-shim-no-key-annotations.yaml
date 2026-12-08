@@ -1,0 +1,25 @@
+# issuer annotation without key annotations: RSA 2048 default
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress-shim-no-key-annotations
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+spec:
+  ingressClassName: example
+  tls:
+    - hosts:
+        - ingress-shim-no-key-annotations.example.com
+      secretName: ingress-shim-no-key-annotations-tls
+  rules:
+    - host: ingress-shim-no-key-annotations.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80

@@ -1,0 +1,22 @@
+# CiliumNetworkPolicy without cert-manager annotations
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cilium-cnp-clean
+  namespace: pqc-test
+spec:
+  endpointSelector:
+    matchLabels:
+      app: web
+  egress:
+    - toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          terminatingTLS:
+            secret:
+              namespace: pqc-test
+              name: cilium-tls
+          rules:
+            http:
+              - method: GET

@@ -1,0 +1,13 @@
+# F5 CIS TLSProfile: no cert-manager annotations
+apiVersion: cis.f5.com/v1
+kind: TLSProfile
+metadata:
+  name: f5-tlsprofile-clean
+  namespace: pqc-test
+spec:
+  tls:
+    termination: edge
+    clientSSL: f5-tls
+    reference: secret
+  hosts:
+    - f5.example.com

@@ -1,0 +1,13 @@
+# Emissary Host: annotations are ignored by cert-manager
+apiVersion: getambassador.io/v3alpha1
+kind: Host
+metadata:
+  name: emissary-host-cert-annotation
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+spec:
+  hostname: emissary.example.com
+  tlsSecret:
+    name: emissary-tls

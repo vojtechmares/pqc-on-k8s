@@ -1,0 +1,26 @@
+# ECDSA, size unset defaults to P-256
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress-shim-ecdsa-no-size
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+spec:
+  ingressClassName: example
+  tls:
+    - hosts:
+        - ingress-shim-ecdsa-no-size.example.com
+      secretName: ingress-shim-ecdsa-no-size-tls
+  rules:
+    - host: ingress-shim-ecdsa-no-size.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80

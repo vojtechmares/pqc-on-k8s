@@ -1,0 +1,21 @@
+# NGINX Ingress Controller VirtualServer: annotations are ignored by cert-manager
+apiVersion: k8s.nginx.org/v1
+kind: VirtualServer
+metadata:
+  name: nginx-virtualserver-cert-annotation
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+spec:
+  host: nginx.example.com
+  tls:
+    secret: nginx-tls
+  upstreams:
+    - name: web
+      service: web
+      port: 80
+  routes:
+    - path: /
+      action:
+        pass: web

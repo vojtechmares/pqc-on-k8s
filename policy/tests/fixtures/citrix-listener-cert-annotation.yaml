@@ -1,0 +1,14 @@
+# Citrix Listener: annotations are ignored by cert-manager
+apiVersion: citrix.com/v1
+kind: Listener
+metadata:
+  name: citrix-listener-cert-annotation
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+# Only the certificate field is shown, the other fields of the CRD are left out.
+spec:
+  certificates:
+    - secret:
+        name: citrix-tls

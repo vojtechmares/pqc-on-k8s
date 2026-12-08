@@ -1,0 +1,9 @@
+# Pomerium (cluster scoped) without cert-manager annotations
+apiVersion: ingress.pomerium.io/v1
+kind: Pomerium
+metadata:
+  name: pomerium-clean
+spec:
+  secrets: pomerium/bootstrap
+  certificates:
+    - pqc-test/pomerium-tls

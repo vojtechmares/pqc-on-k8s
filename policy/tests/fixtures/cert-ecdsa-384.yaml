@@ -1,0 +1,16 @@
+# ECDSA P-384 passes both profiles
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cert-ecdsa-384
+  namespace: pqc-test
+spec:
+  secretName: cert-ecdsa-384-tls
+  dnsNames:
+    - cert-ecdsa-384.example.com
+  issuerRef:
+    name: example-issuer
+    kind: ClusterIssuer
+  privateKey:
+    algorithm: ECDSA
+    size: 384

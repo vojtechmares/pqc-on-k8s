@@ -1,0 +1,15 @@
+# RSA with size unset defaults to 2048
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cert-rsa-no-size
+  namespace: pqc-test
+spec:
+  secretName: cert-rsa-no-size-tls
+  dnsNames:
+    - cert-rsa-no-size.example.com
+  issuerRef:
+    name: example-issuer
+    kind: ClusterIssuer
+  privateKey:
+    algorithm: RSA

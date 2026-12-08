@@ -1,0 +1,73 @@
+# Run with: kyverno test policy/tests
+# Written against Kyverno CLI 1.20 and not yet run in this repository.
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: pqc-certificate-rsa-min-size
+policies:
+  - ../../kyverno/baseline/certificate-rsa-min-size.yaml
+resources:
+  - ../fixtures/cert-no-private-key.yaml
+  - ../fixtures/cert-rsa-2048.yaml
+  - ../fixtures/cert-rsa-no-size.yaml
+  - ../fixtures/cert-rsa-4096.yaml
+  - ../fixtures/cert-ecdsa-256.yaml
+  - ../fixtures/cert-ecdsa-no-size.yaml
+  - ../fixtures/cert-ecdsa-384.yaml
+  - ../fixtures/cert-ecdsa-521.yaml
+  - ../fixtures/cert-ed25519.yaml
+results:
+  - policy: pqc-certificate-rsa-min-size
+    isValidatingPolicy: true
+    kind: Certificate
+    resources:
+      - cert-no-private-key
+    result: fail
+  - policy: pqc-certificate-rsa-min-size
+    isValidatingPolicy: true
+    kind: Certificate
+    resources:
+      - cert-rsa-2048
+    result: fail
+  - policy: pqc-certificate-rsa-min-size
+    isValidatingPolicy: true
+    kind: Certificate
+    resources:
+      - cert-rsa-no-size
+    result: fail
+  - policy: pqc-certificate-rsa-min-size
+    isValidatingPolicy: true
+    kind: Certificate
+    resources:
+      - cert-rsa-4096
+    result: pass
+  - policy: pqc-certificate-rsa-min-size
+    isValidatingPolicy: true
+    kind: Certificate
+    resources:
+      - cert-ecdsa-256
+    result: pass
+  - policy: pqc-certificate-rsa-min-size
+    isValidatingPolicy: true
+    kind: Certificate
+    resources:
+      - cert-ecdsa-no-size
+    result: pass
+  - policy: pqc-certificate-rsa-min-size
+    isValidatingPolicy: true
+    kind: Certificate
+    resources:
+      - cert-ecdsa-384
+    result: pass
+  - policy: pqc-certificate-rsa-min-size
+    isValidatingPolicy: true
+    kind: Certificate
+    resources:
+      - cert-ecdsa-521
+    result: pass
+  - policy: pqc-certificate-rsa-min-size
+    isValidatingPolicy: true
+    kind: Certificate
+    resources:
+      - cert-ed25519
+    result: pass

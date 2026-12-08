@@ -1,0 +1,21 @@
+# Kong TCPIngress: annotations are ignored by cert-manager
+apiVersion: configuration.konghq.com/v1beta1
+kind: TCPIngress
+metadata:
+  name: kong-tcpingress-cert-annotation
+  namespace: pqc-test
+  annotations:
+    kubernetes.io/ingress.class: kong
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+spec:
+  tls:
+    - hosts:
+        - kong.example.com
+      secretName: kong-tls
+  rules:
+    - host: kong.example.com
+      port: 443
+      backend:
+        serviceName: web
+        servicePort: 8443

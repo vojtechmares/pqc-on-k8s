@@ -1,0 +1,15 @@
+# Skipper RouteGroup: annotations are ignored by cert-manager
+apiVersion: zalando.org/v1
+kind: RouteGroup
+metadata:
+  name: skipper-routegroup-cert-annotation
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+# Only the TLS field is shown, the other fields of the CRD are left out.
+spec:
+  tls:
+    - hosts:
+        - skipper.example.com
+      secretName: skipper-tls

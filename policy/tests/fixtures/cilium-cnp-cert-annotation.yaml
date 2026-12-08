@@ -1,0 +1,25 @@
+# CiliumNetworkPolicy: annotations are ignored by cert-manager
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cilium-cnp-cert-annotation
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+spec:
+  endpointSelector:
+    matchLabels:
+      app: web
+  egress:
+    - toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          terminatingTLS:
+            secret:
+              namespace: pqc-test
+              name: cilium-tls
+          rules:
+            http:
+              - method: GET

@@ -1,0 +1,24 @@
+# CiliumClusterwideNetworkPolicy (cluster scoped): annotations are ignored by cert-manager
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: cilium-ccnp-cert-annotation
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+specs:
+  - endpointSelector:
+      matchLabels:
+        app: web
+    egress:
+      - toPorts:
+          - ports:
+              - port: "443"
+                protocol: TCP
+            terminatingTLS:
+              secret:
+                namespace: pqc-test
+                name: cilium-tls
+            rules:
+              http:
+                - method: GET

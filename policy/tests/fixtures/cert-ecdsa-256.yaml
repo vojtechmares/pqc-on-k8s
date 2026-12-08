@@ -1,0 +1,16 @@
+# ECDSA P-256 passes baseline, not strict
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cert-ecdsa-256
+  namespace: pqc-test
+spec:
+  secretName: cert-ecdsa-256-tls
+  dnsNames:
+    - cert-ecdsa-256.example.com
+  issuerRef:
+    name: example-issuer
+    kind: ClusterIssuer
+  privateKey:
+    algorithm: ECDSA
+    size: 256

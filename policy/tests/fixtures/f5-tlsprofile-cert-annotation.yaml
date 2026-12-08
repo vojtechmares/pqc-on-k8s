@@ -1,0 +1,16 @@
+# F5 CIS TLSProfile: annotations are ignored by cert-manager
+apiVersion: cis.f5.com/v1
+kind: TLSProfile
+metadata:
+  name: f5-tlsprofile-cert-annotation
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+spec:
+  tls:
+    termination: edge
+    clientSSL: f5-tls
+    reference: secret
+  hosts:
+    - f5.example.com

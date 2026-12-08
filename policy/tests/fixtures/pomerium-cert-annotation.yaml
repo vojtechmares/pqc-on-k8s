@@ -1,0 +1,12 @@
+# Pomerium (cluster scoped): annotations are ignored by cert-manager
+apiVersion: ingress.pomerium.io/v1
+kind: Pomerium
+metadata:
+  name: pomerium-cert-annotation
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+spec:
+  secrets: pomerium/bootstrap
+  certificates:
+    - pqc-test/pomerium-tls

@@ -1,0 +1,12 @@
+# Skipper RouteGroup: no cert-manager annotations
+apiVersion: zalando.org/v1
+kind: RouteGroup
+metadata:
+  name: skipper-routegroup-clean
+  namespace: pqc-test
+# Only the TLS field is shown, the other fields of the CRD are left out.
+spec:
+  tls:
+    - hosts:
+        - skipper.example.com
+      secretName: skipper-tls

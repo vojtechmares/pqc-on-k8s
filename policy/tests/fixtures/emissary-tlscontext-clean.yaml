@@ -1,0 +1,10 @@
+# Emissary TLSContext without cert-manager annotations
+apiVersion: getambassador.io/v3alpha1
+kind: TLSContext
+metadata:
+  name: emissary-tlscontext-clean
+  namespace: pqc-test
+spec:
+  hosts:
+    - emissary.example.com
+  secret: emissary-tls

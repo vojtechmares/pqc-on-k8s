@@ -1,0 +1,19 @@
+# Kong TCPIngress without cert-manager annotations
+apiVersion: configuration.konghq.com/v1beta1
+kind: TCPIngress
+metadata:
+  name: kong-tcpingress-clean
+  namespace: pqc-test
+  annotations:
+    kubernetes.io/ingress.class: kong
+spec:
+  tls:
+    - hosts:
+        - kong.example.com
+      secretName: kong-tls
+  rules:
+    - host: kong.example.com
+      port: 443
+      backend:
+        serviceName: web
+        servicePort: 8443

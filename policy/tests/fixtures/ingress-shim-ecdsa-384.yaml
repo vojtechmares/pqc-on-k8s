@@ -1,0 +1,27 @@
+# ECDSA P-384
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress-shim-ecdsa-384
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+    cert-manager.io/private-key-size: "384"
+spec:
+  ingressClassName: example
+  tls:
+    - hosts:
+        - ingress-shim-ecdsa-384.example.com
+      secretName: ingress-shim-ecdsa-384-tls
+  rules:
+    - host: ingress-shim-ecdsa-384.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80

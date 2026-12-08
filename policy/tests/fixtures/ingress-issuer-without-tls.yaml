@@ -1,0 +1,21 @@
+# issuer annotation but no spec.tls: shim creates nothing
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress-issuer-without-tls
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+spec:
+  ingressClassName: example
+  rules:
+    - host: ingress-issuer-without-tls.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80

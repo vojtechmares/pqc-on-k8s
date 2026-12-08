@@ -1,0 +1,27 @@
+# RSA 4096
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress-shim-rsa-4096
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "RSA"
+    cert-manager.io/private-key-size: "4096"
+spec:
+  ingressClassName: example
+  tls:
+    - hosts:
+        - ingress-shim-rsa-4096.example.com
+      secretName: ingress-shim-rsa-4096-tls
+  rules:
+    - host: ingress-shim-rsa-4096.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80

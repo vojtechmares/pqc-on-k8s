@@ -1,0 +1,18 @@
+# Contour HTTPProxy: annotations are ignored by cert-manager
+apiVersion: projectcontour.io/v1
+kind: HTTPProxy
+metadata:
+  name: contour-httpproxy-cert-annotation
+  namespace: pqc-test
+  annotations:
+    cert-manager.io/cluster-issuer: "example-issuer"
+    cert-manager.io/private-key-algorithm: "ECDSA"
+spec:
+  virtualhost:
+    fqdn: contour.example.com
+    tls:
+      secretName: contour-tls
+  routes:
+    - services:
+        - name: web
+          port: 80
