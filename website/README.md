@@ -69,7 +69,9 @@ works) and a Redirect Rule from `pqc-on-k8s.dev/*` to `https://www.pqc-on-k8s.de
 
 - Astro 7 needs Node 22.23.4 or newer. pnpm 11 blocks dependency install scripts until approved,
   `pnpm-workspace.yaml` allows `esbuild` and `workerd`.
-- The CSP in `public/_headers` allows no scripts. Adding a client side script means changing it.
+- The CSP in `public/_headers` allows only the Fathom Analytics script from `cdn.usefathom.com`,
+  and its pageview image and beacon requests to the same origin. Adding any other client side script
+  means changing it.
 - `astro.config.mjs` selects the remark and rehype Markdown processor, because Astro 7's default
   processor does not run rehype plugins. `plugins/rehype-table-regions.mjs` needs it: it wraps each
   table in a focusable, labelled scroll region and adds line break hints to code inside tables. So
