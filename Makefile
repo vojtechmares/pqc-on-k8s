@@ -10,8 +10,12 @@ test-cli:
 test-policy:
 	cd policy/tests/celcheck && go vet ./... && go test -count=1 ./...
 
+# The CLI version from its release tags, which start with cli/ as the module lives in cli/:
+# cli/v0.1.0 gives v0.1.0, the same version go install reports. Without git, dev.
+CLI_VERSION = $(shell git describe --tags --match 'cli/v*' --always --dirty 2>/dev/null | sed 's|^cli/||')
+
 build-cli:
-	cd cli && go build -trimpath -ldflags "-s -w -X main.version=$$(git describe --tags --always --dirty 2>/dev/null || echo dev)" -o ../bin/pqc-check ./pqc-check
+	cd cli && go build -trimpath -ldflags "-s -w -X main.version=$(or $(CLI_VERSION),dev)" -o ../bin/pqc-check ./pqc-check
 
 website:
 	cd website && pnpm install --frozen-lockfile && pnpm lint && pnpm build
