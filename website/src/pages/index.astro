@@ -5,12 +5,12 @@ import Arrow from '../components/Arrow.astro';
 import * as ui from '../styles/ui.mjs';
 
 // Ruled rows: a label and a title on the left, the text on the right. Below 72rem the left part goes on top.
-const item = 'relative grid grid-cols-1 gap-x-6 border-t-2 border-ink pt-4.5 pb-9 *:min-w-0 xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]';
+const item = 'relative grid grid-cols-1 gap-x-6 border-t-2 border-ink pt-4 pb-9 *:min-w-0 xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]';
 const itemSide = 'mb-3 xl:mb-0';
 // A row that is one link: the title link covers the whole row, and the row shows the focus ring.
 const linkItem = `${item} group focus-within:outline-3 focus-within:outline-offset-4 focus-within:outline-accent`;
 const linkItemTitle = 'decoration-2 group-hover:text-accent after:absolute after:inset-0 focus-visible:outline-none';
-const para = 'mb-[1.15rem] max-w-measure';
+const para = 'mb-5 max-w-measure';
 const quote = 'mb-4 max-w-[34rem] text-pull';
 const source = 'text-small text-muted';
 
@@ -27,22 +27,16 @@ const facts = [
   description="Kyverno policies, a standalone CLI and practical guides to find weak TLS keys in Kubernetes and move ingress to hybrid post-quantum key exchange."
 >
   {/* Hero: a very large title with its last words in red, then a strip of three ruled columns:
-      a label, the lead with the actions, and three facts. Two columns from 64rem, three from 72rem. */}
-  <section class="pt-[clamp(2.5rem,6vw,4.5rem)] pb-[clamp(4rem,8vw,7.5rem)]">
+      a label, the lead with the actions, and three facts. Two columns from 64rem, three from 72rem.
+      The lead comes first in the markup, so on a phone the actions follow the title, in view. */}
+  <section class="pt-[clamp(2rem,4vw,3rem)] pb-[clamp(4rem,8vw,7.5rem)]">
     <div class={ui.wrap}>
       <p class={ui.kicker}>Kyverno policies · pqc-check CLI · Guides</p>
       <h1 class="font-display text-hero font-extrabold tracking-display text-balance wrap-break-word">
         Post-quantum readiness for <mark class="block bg-transparent text-accent">Kubernetes TLS</mark>
       </h1>
-      <div class="mt-[clamp(2.5rem,5vw,4rem)] grid grid-cols-1 gap-x-6 gap-y-10 lg:grid-cols-page xl:grid-cols-[var(--spacing-col)_minmax(0,1.25fr)_minmax(0,1fr)]">
-        <div class="border-t-2 border-ink pt-4">
-          <p class:list={[ui.mono, 'mb-2 text-ink']}>First iteration</p>
-          <p class="max-w-[24rem] text-small/normal text-muted">
-            Check anything you rely on against the primary sources on the
-            <a href="/references/" class="text-ink">references</a> page.
-          </p>
-        </div>
-        <div class="min-w-0 border-t-2 border-ink pt-4">
+      <div class="mt-[clamp(2rem,3.5vw,3rem)] grid grid-cols-1 gap-x-6 gap-y-10 lg:grid-cols-page xl:grid-cols-[var(--spacing-col)_minmax(0,1.25fr)_minmax(0,1fr)]">
+        <div class="min-w-0 border-t-2 border-ink pt-4 lg:col-start-2 lg:row-start-1">
           <p class:list={[ui.lead, 'mb-8']}>
             Find weak certificate keys in your cluster, stop new ones from being created, and move your
             ingress to hybrid post-quantum key exchange. Kyverno policies, a standalone Go CLI and
@@ -52,6 +46,13 @@ const facts = [
             <a class={ui.btn} href="/guides/">Read the guides<Arrow /></a>
             <a class={ui.btnAlt} href="/guides/cli/">Get the CLI</a>
           </div>
+        </div>
+        <div class="border-t-2 border-ink pt-4 lg:col-start-1 lg:row-start-1">
+          <p class:list={[ui.mono, 'mb-2 text-ink']}>First iteration</p>
+          <p class="max-w-[24rem] text-small/normal text-muted">
+            Check anything you rely on against the primary sources on the
+            <a href="/references/" class="text-ink">references</a> page.
+          </p>
         </div>
         <dl class="grid grid-cols-1 gap-x-6 border-t-2 border-ink md:grid-cols-3 lg:col-start-2 xl:col-start-3 xl:row-start-1 xl:grid-cols-1">
           {facts.map((f) => (
@@ -184,8 +185,8 @@ const facts = [
       <pre class={ui.pre}><code>kubectl apply -k policy/kyverno</code></pre>
 
       <div class:list={[ui.note, 'mt-12']}>
-        <strong class={ui.noteTitle}>What this does not do.</strong>
-        The key rules check the <em>classical</em> key choices in your certificates. ECDSA P-384 and
+        <strong class={ui.noteTitle}>What this does not do</strong>
+        The key rules check the <em class="font-semibold not-italic">classical</em> key choices in your certificates. ECDSA P-384 and
         RSA 4096 are not post-quantum algorithms. cert-manager can only issue RSA, ECDSA and Ed25519
         keys, and the public statements do not say which algorithms are affected. The post-quantum
         step you can take today is hybrid key exchange at your ingress. Start with the

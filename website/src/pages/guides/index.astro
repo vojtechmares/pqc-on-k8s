@@ -23,7 +23,7 @@ const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
         <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-x-6 gap-y-12">
           {guides.filter((g) => g.data.section === section).map((g) => (
             <li class="min-w-0 border-t-6 border-ink pt-5">
-              <h3 class:list={[ui.h3, 'mb-[0.6rem]']}><a href={`/guides/${g.id}/`}>{g.data.title}</a></h3>
+              <h3 class:list={[ui.h3, 'mb-2']}><a href={`/guides/${g.id}/`}>{g.data.title}</a></h3>
               <p class="text-ui/normal">{g.data.description}</p>
             </li>
           ))}

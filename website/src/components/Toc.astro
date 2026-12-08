@@ -14,7 +14,7 @@ const items = Astro.props.headings.filter((h) => h.depth === 2);
     <p aria-hidden="true" class={ui.label}>On this page</p>
     <ol>
       {items.map((h, i) => (
-        <li class="mb-[0.65rem] grid grid-cols-[2.25rem_minmax(0,1fr)]">
+        <li class="mb-3 grid grid-cols-[2.25rem_minmax(0,1fr)]">
           <span aria-hidden="true" class="font-display font-bold tabular-nums">{String(i + 1).padStart(2, '0')}</span>
           <a href={`#${h.slug}`} class="no-underline hover:text-ink hover:underline">{h.text}</a>
         </li>

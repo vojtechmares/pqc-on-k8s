@@ -127,7 +127,7 @@ const groups: { heading: string; refs: Ref[] }[] = [
       </p>
     </header>
     <div class:list={[ui.note, 'mb-[clamp(3rem,6vw,5rem)]']}>
-      <strong class={ui.noteTitle}>About the CISA statement.</strong>
+      <strong class={ui.noteTitle}>About the CISA statement</strong>
       It is a short policy statement and the migration details you may expect from CISA guidance are
       not in it. It states that recent advances "do not present an immediate and widespread threat",
       calls for industry and government to "expeditiously upgrade" digital infrastructure, and refers
@@ -141,7 +141,7 @@ const groups: { heading: string; refs: Ref[] }[] = [
           {g.refs.map((r) => (
             <li class="border-t border-ink pt-4 pb-5 first:border-t-0 first:pt-0">
               <a href={r.url} rel="noopener" class="font-semibold wrap-anywhere">{r.title}</a>
-              <span class="mt-[0.15rem] block text-small/[1.55] text-muted">{r.note}</span>
+              <span class="mt-1 block text-small/[1.55] text-muted">{r.note}</span>
             </li>
           ))}
         </ul>

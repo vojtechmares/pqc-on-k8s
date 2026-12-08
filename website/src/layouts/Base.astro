@@ -46,13 +46,13 @@ const footerNav = [
     <meta name="color-scheme" content="light" />
   </head>
   <body class="flex min-h-screen flex-col bg-paper font-sans text-body text-ink antialiased selection:bg-ink selection:text-paper">
-    <a href="#main" class="absolute -top-16 left-2 z-10 bg-ink px-4 py-[0.6rem] text-paper hover:text-paper focus:top-2 print:hidden">Skip to content</a>
+    <a href="#main" class="absolute -top-16 left-2 z-10 bg-ink px-4 py-3 text-paper hover:text-paper focus:top-2 print:hidden">Skip to content</a>
 
     {/* Header: a red square and the name, the sections in mono capitals, and one red button. */}
     <header id="top" class="border-b border-ink print:hidden">
-      <div class:list={[ui.wrap, 'flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3.5']}>
+      <div class:list={[ui.wrap, 'flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3']}>
         <a href="/" class="inline-flex min-h-11 items-center gap-3 font-display text-name/[1] font-bold tracking-snug no-underline before:size-5 before:flex-none before:bg-accent">PQC on K8s</a>
-        <nav aria-label="Main" class="max-md:basis-full">
+        <nav aria-label="Main" class="max-md:order-last max-md:basis-full">
           <ul class="flex flex-wrap gap-x-6">
             {nav.map((n) => {
               const current = path === n.href;
@@ -68,10 +68,11 @@ const footerNav = [
             })}
           </ul>
         </nav>
-        {/* The repository link sits with the button, so the nav keeps to one line on a phone. */}
+        {/* On a phone the nav takes the second row, GitHub sits by the name and the button is left
+            out, as the nav already links the guides. The header stays two rows. */}
         <div class="flex items-center gap-x-6">
           <a href={repo} rel="noopener" class:list={[navLink, 'no-underline']}>GitHub</a>
-          <a href="/guides/" class={ui.btnSm}>Read the guides</a>
+          <a href="/guides/" class:list={[ui.btnSm, 'max-md:hidden']}>Read the guides</a>
         </div>
       </div>
     </header>

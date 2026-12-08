@@ -10,7 +10,7 @@ export const wrap = 'mx-auto max-w-7xl px-gutter';
 export const pageGrid = 'grid grid-cols-1 gap-x-6 lg:grid-cols-page';
 
 /** The space above and below a page, and below its title block. */
-export const page = 'pt-[clamp(2.5rem,6vw,4.5rem)] pb-8';
+export const page = 'pt-[clamp(2rem,4vw,3rem)] pb-8';
 export const pageHead = 'pb-[clamp(3rem,6vw,5rem)]';
 
 /** Mono capitals for labels, kickers and table headers. Never below 12px. */
@@ -38,11 +38,11 @@ export const btnAlt = 'inline-flex min-h-11 items-center text-ui font-medium tex
 
 /** A note set apart by a 6px red rule, no box. Its title is a strong element at the start. */
 export const note = 'max-w-[44rem] border-t-6 border-accent pt-5 text-body';
-export const noteTitle = 'mb-[0.4rem] block font-display text-h3 font-bold tracking-snug';
+export const noteTitle = 'mb-2 block font-display text-h3 font-bold tracking-snug';
 
 /** A code block, phone settings first. The ! beats the background color the code theme writes inline. */
 export const pre =
-  'mt-6 mb-7 border-t-2 border-ink bg-tint! px-4 py-[0.9rem] font-mono text-code-sm leading-[1.6] whitespace-pre-wrap wrap-break-word md:px-5 md:py-4.5 md:text-code';
+  'mt-6 mb-7 border-t-2 border-ink bg-tint! px-4 py-4 font-mono text-code-sm leading-[1.6] whitespace-pre-wrap wrap-break-word md:px-5 md:text-code';
 
 /** Inline code, in text and in tables. break-word, not anywhere: anywhere lets a table column shrink until a name breaks mid word. */
 export const code = 'bg-tint px-[0.32em] py-[0.12em] text-[0.875em] wrap-break-word';
