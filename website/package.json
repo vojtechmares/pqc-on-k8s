@@ -6,7 +6,7 @@
   "packageManager": "pnpm@11.5.2",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/og-images.mjs",
+    "build": "node scripts/git-history.mjs && astro build && node scripts/og-images.mjs",
     "preview": "astro preview",
     "check": "astro check",
     "lint": "eslint .",

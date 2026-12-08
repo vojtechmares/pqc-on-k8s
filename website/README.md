@@ -49,7 +49,9 @@ linked source supports. Where support is not confirmed, say so.
   `CollectionPage`, a `BreadcrumbList`, a `TechArticle` on each guide and an `ItemList` of the guides
   on the guides page. The guide dates are the first and the last commit of the Markdown file
   (`src/lib/git-dates.mjs`). A file that is not committed yet has none, and neither has any file in
-  a shallow clone, where the history would give wrong dates.
+  a shallow clone, where the history would give wrong dates. Builds on Workers Builds had no dates,
+  so there `pnpm run build` first fetches the full history (`scripts/git-history.mjs`) and says in
+  the build log what it found.
 - The 404 page has `noindex` and no canonical URL or structured data. The sitemap takes its
   `lastmod` from the same commit dates.
 
