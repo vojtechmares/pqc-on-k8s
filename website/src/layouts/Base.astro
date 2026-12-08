@@ -38,6 +38,10 @@ const footerNav = [
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {/* The Go import path of the CLI: go install pqc-on-k8s.dev/cli/pqc-check@latest asks this site
+        where the code is, and this tag points it to the repository, where the module is in cli/. Go
+        asks at the import path and at the site root, so every page has it. */}
+    <meta name="go-import" content={`pqc-on-k8s.dev git ${repo}`} />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />

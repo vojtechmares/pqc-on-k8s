@@ -1,0 +1,4 @@
+# The Go import path of the CLI, pqc-on-k8s.dev/cli/pqc-check, and anything else under /cli: Go
+# reads the go-import meta tag on the page this lands on, and people get the CLI guide.
+/cli /guides/cli/ 301
+/cli/* /guides/cli/ 301

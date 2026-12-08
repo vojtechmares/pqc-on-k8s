@@ -19,14 +19,21 @@ the Certificate that fills them. With `--inspect-secrets` it also reads the cert
 Secret itself and checks the real key and signature algorithm. See the
 [controller matrix](/guides/controller-matrix/) for what is covered.
 
-## Build
+## Install
 
-Needs Go 1.27 or newer. From a checkout of this repository:
+Needs Go 1.27 or newer:
+
+```sh
+go install pqc-on-k8s.dev/cli/pqc-check@latest
+pqc-check --version
+```
+
+Go puts the binary in `$GOBIN`, or in `$HOME/go/bin` when `GOBIN` is not set. To build from a
+checkout of this repository instead:
 
 ```sh
 cd cli
-go build -o ../bin/pqc-check .
-../bin/pqc-check --version
+go build -o ../bin/pqc-check ./pqc-check
 ```
 
 ## Use

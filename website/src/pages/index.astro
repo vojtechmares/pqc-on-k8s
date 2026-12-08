@@ -14,8 +14,8 @@ const para = 'mb-5 max-w-measure';
 const quote = 'mb-4 max-w-[34rem] text-pull';
 const source = 'text-small text-muted';
 
-// Real output of the Quick start command, run from cli/ on 8 December 2026:
-//   ../bin/pqc-check -f ../policy/tests/fixtures
+// Real output of the Quick start command, run in a checkout of this repository on 8 December 2026:
+//   pqc-check -f policy/tests/fixtures
 // The lines are as printed. The page shows the first 2 of 24 findings, then the totals, and says how
 // many it leaves out. Run the command again after changing the rules or the fixtures, and paste the lines in.
 const runHead = [
@@ -203,9 +203,9 @@ const facts = [
     </Section>
 
     <Section id="quick" title="Quick start" num={3} label="3 steps">
-      <p class={para}>From a checkout of this repository. Scan manifests without touching a cluster:</p>
-      <pre class={ui.pre}><code>cd cli &amp;&amp; go build -o ../bin/pqc-check .
-../bin/pqc-check -f ../policy/tests/fixtures</code></pre>
+      <p class={para}>Install the CLI. Then, in a checkout of this repository, scan manifests without touching a cluster:</p>
+      <pre class={ui.pre}><code>go install pqc-on-k8s.dev/cli/pqc-check@latest
+pqc-check -f policy/tests/fixtures</code></pre>
       <p class={para}>It prints each finding with its fix, then the totals. The first two of its {runHidden + 2} findings:</p>
       {/* The severity and resource of each finding stand out; the line that marks the cut is not output. */}
       <pre class={outputPre}><samp>{runHead.map((line) =>
@@ -219,7 +219,7 @@ const facts = [
           <span class:list={[outputLine, i === 1 && 'font-semibold']}>{line}</span>
         ))}</samp></pre>
       <p class={para}>Scan the cluster in your current kubeconfig context, read-only:</p>
-      <pre class={ui.pre}><code>bin/pqc-check --inspect-secrets</code></pre>
+      <pre class={ui.pre}><code>pqc-check --inspect-secrets</code></pre>
       <p class={para}>Install the Kyverno policies in audit mode (Kyverno 1.20 or newer):</p>
       <pre class={ui.pre}><code>kubectl apply -k policy/kyverno</code></pre>
 

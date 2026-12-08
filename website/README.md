@@ -54,6 +54,13 @@ with `wrangler dev`: the headers are applied, `/guides` redirects to `/guides/`,
 returns the 404 page with status 404, and the browser console shows no CSP violation. Nothing has
 been deployed.
 
+`public/_redirects` sends `/cli` and everything under it to the CLI guide. With the `go-import` meta
+tag in the layout, this makes `go install pqc-on-k8s.dev/cli/pqc-check@latest` work: Go asks
+`pqc-on-k8s.dev/cli/pqc-check` and `pqc-on-k8s.dev` where the code is, follows the redirects and reads
+the tag, which names the GitHub repository. The module is in `cli/`, so its release tags start with
+`cli/`, such as `cli/v0.1.0`. It works once the repository is public, the site is deployed and the
+apex redirect below is in place.
+
 **Manual step, not done in this repository:** redirect the apex domain to `www`. In the Cloudflare
 dashboard, add a proxied DNS record for `pqc-on-k8s.dev` (a placeholder address such as `192.0.2.1`
 works) and a Redirect Rule from `pqc-on-k8s.dev/*` to `https://www.pqc-on-k8s.dev/${1}` with a 301.
