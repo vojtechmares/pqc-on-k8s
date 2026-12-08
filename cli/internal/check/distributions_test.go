@@ -1,7 +1,10 @@
 package check_test
 
 import (
+	"crypto/ed25519"
 	"crypto/elliptic"
+	"crypto/rand"
+	"encoding/base64"
 	"strings"
 	"testing"
 
@@ -108,5 +111,100 @@ spec:
 	clusterWide := "apiVersion: k0s.k0sproject.io/v1beta1\nkind: ClusterConfig\nmetadata: {name: k0s, namespace: kube-system}\nspec:\n  network: {provider: kuberouter}\n"
 	if res := run(t, check.ProfileBaseline, clusterWide); res.Scanned != 1 || len(res.Findings) != 0 {
 		t.Errorf("want the cluster-wide copy scanned without findings, got scanned=%d %+v", res.Scanned, res.Findings)
+	}
+}
+
+func TestTalosDocuments(t *testing.T) {
+	rsaCA := selfSigned(t, rsaKey(t, 2048))
+	p384CA := selfSigned(t, ecKey(t, elliptic.P384()))
+	key32 := base64.StdEncoding.EncodeToString(make([]byte, 32))
+	docs := `
+apiVersion: v1alpha1
+kind: KubeAPIServerConfig
+extraArgs:
+  tls-curve-preferences: ["23", "29"]
+---
+apiVersion: v1alpha1
+kind: KubeSchedulerConfig
+extraArgs:
+  tls-curve-preferences: "4588,29"
+---
+apiVersion: v1alpha1
+kind: KubeletConfig
+config:
+  tlsCurvePreferences: [23]
+---
+apiVersion: v1alpha1
+kind: KubeEtcdEncryptionConfig
+config:
+  resources:
+    - resources: [secrets]
+      providers:
+        - identity: {}
+        - secretbox:
+            keys: [{name: key2, secret: ` + key32 + `}]
+---
+apiVersion: v1alpha1
+kind: KubeAPIServerCAConfig
+issuingCA:
+  cert: |
+` + indent(rsaCA, "    ") + `
+acceptedCAs:
+  - |
+` + indent(p384CA, "    ") + `
+`
+	res := run(t, check.ProfileBaseline, docs)
+	if res.Scanned != 5 {
+		t.Fatalf("want all five Talos documents scanned, got %d", res.Scanned)
+	}
+	if got := findRule(res.Findings, check.RuleHybridRuledOut); len(got) != 2 {
+		t.Errorf("want PQC009 for the API server and the kubelet, got %+v", got)
+	}
+	if got := findRule(res.Findings, check.RuleAtRest); len(got) != 1 || !strings.HasPrefix(got[0].Message, "config: ") {
+		t.Errorf("want one PQC013 for identity first, got %+v", got)
+	}
+	if got := findRule(res.Findings, check.RuleClusterKey); len(got) != 1 || !strings.Contains(got[0].Message, "issuingCA.cert") {
+		t.Errorf("want one PQC012 for the RSA 2048 issuing CA, got %+v", got)
+	}
+}
+
+func TestTalosMachineConfig(t *testing.T) {
+	_, edKey, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b64 := func(s string) string { return base64.StdEncoding.EncodeToString([]byte(s)) }
+	cfg := `
+version: v1alpha1
+machine:
+  type: controlplane
+  ca:
+    crt: ` + b64(selfSigned(t, edKey)) + `
+  kubelet:
+    extraConfig:
+      tlsCurvePreferences: [23]
+cluster:
+  ca:
+    crt: ` + b64(selfSigned(t, ecKey(t, elliptic.P256()))) + `
+  etcd:
+    ca:
+      crt: ` + b64(selfSigned(t, rsaKey(t, 2048))) + `
+  apiServer:
+    extraArgs:
+      tls-curve-preferences: "23"
+`
+	res := run(t, check.ProfileBaseline, cfg)
+	if res.Scanned != 1 {
+		t.Fatalf("want the machine configuration recognised, got scanned=%d", res.Scanned)
+	}
+	if got := findRule(res.Findings, check.RuleHybridRuledOut); len(got) != 2 {
+		t.Errorf("want PQC009 for the API server and the kubelet, got %+v", got)
+	}
+	got := findRule(res.Findings, check.RuleClusterKey)
+	if len(got) != 1 || !strings.Contains(got[0].Message, "cluster.etcd.ca.crt") || got[0].Kind != check.KindTalosMachineConfig {
+		t.Errorf("baseline: want one PQC012 for the RSA 2048 etcd CA, got %+v", got)
+	}
+	if got := findRule(run(t, check.ProfileStrict, cfg).Findings, check.RuleClusterKey); len(got) != 3 {
+		t.Errorf("strict: want PQC012 for the Ed25519, P-256 and RSA 2048 CAs, got %+v", got)
 	}
 }

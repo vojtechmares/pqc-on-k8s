@@ -107,7 +107,12 @@ func (c *Cluster) List(ctx context.Context, namespace string, specs []check.Kind
 		notes []Note
 	)
 	for _, spec := range specs {
-		if spec.Group == check.GroupPQC && spec.Kind == check.KindIssuerKeys {
+		if spec.Group == check.GroupPQC {
+			// Objects of this group are made by pqc-check, not served. Only the
+			// issuer keys can be read from a cluster.
+			if spec.Kind != check.KindIssuerKeys {
+				continue
+			}
 			keys, ierr := c.fetchIssuerKeys(ctx)
 			switch {
 			case apierrors.IsNotFound(ierr):

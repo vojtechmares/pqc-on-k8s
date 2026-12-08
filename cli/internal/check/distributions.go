@@ -8,18 +8,33 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 )
 
+// KindTalosMachineConfig names a Talos machine configuration document of the
+// v1alpha1 format, which has `version: v1alpha1` and no kind. The file
+// loader wraps it in an object of this kind.
+const KindTalosMachineConfig = "TalosMachineConfig"
+
 // distributionRegistry covers the configuration of Kubernetes distributions
-// other than kubeadm: k0s's ClusterConfig, which a cluster with dynamic
-// configuration serves. K3s and RKE2 keep their configuration in a file
-// without a kind, which is not read.
+// other than kubeadm. Only k0s's ClusterConfig is served by a cluster; the
+// Talos documents are read with -f. K3s and RKE2 keep their configuration in
+// a file without a kind, which is not read.
 func distributionRegistry() []KindSpec {
+	const talos = "Talos Linux"
 	return []KindSpec{
 		{Group: "k0s.k0sproject.io", Kind: "ClusterConfig", Controller: "k0s", Checks: k0sClusterConfigChecks},
+
+		{Group: "", Kind: "KubeAPIServerConfig", Controller: talos, Checks: talosComponentChecks},
+		{Group: "", Kind: "KubeControllerManagerConfig", Controller: talos, Checks: talosComponentChecks},
+		{Group: "", Kind: "KubeSchedulerConfig", Controller: talos, Checks: talosComponentChecks},
+		{Group: "", Kind: "KubeletConfig", Controller: talos, Checks: talosKubeletChecks},
+		{Group: "", Kind: "KubeEtcdEncryptionConfig", Controller: talos, Checks: talosEtcdEncryptionChecks},
+		{Group: "", Kind: "KubeAPIServerCAConfig", Controller: talos, Checks: talosCAConfigChecks},
+		{Group: "", Kind: "KubeAggregatorCAConfig", Controller: talos, Checks: talosCAConfigChecks},
+		{Group: GroupPQC, Kind: KindTalosMachineConfig, Controller: talos, Checks: talosMachineConfigChecks},
 	}
 }
 
 // argValue reads a flag from an installer's map of extra arguments, whose
-// values are strings or lists of strings.
+// values are strings, or lists of strings in Talos.
 func argValue(args map[string]interface{}, name string) (string, bool) {
 	v, ok := args[name]
 	if !ok || v == nil {
@@ -29,6 +44,13 @@ func argValue(args map[string]interface{}, name string) (string, bool) {
 		return strings.Join(stringsOf(list), ","), true
 	}
 	return fmt.Sprint(v), true
+}
+
+func prefixed(prefix string, issues []Issue) []Issue {
+	for i := range issues {
+		issues[i].Message = prefix + issues[i].Message
+	}
+	return issues
 }
 
 // --- The cluster CA, for any distribution ----------------------------------
@@ -115,6 +137,85 @@ func k0sClusterConfigChecks(o *unstructured.Unstructured, _ Profile) []Issue {
 		values, _ := m["values"].(map[string]interface{})
 		name, _ := m["name"].(string)
 		out = append(out, kubeletCurveIssues(values, fmt.Sprintf("spec.workerProfiles[%d] (%s).values: ", i, name))...)
+	}
+	return out
+}
+
+// --- Talos Linux ---------------------------------------------------------------
+
+const talosCAFix = "Talos generates its CAs with ECDSA P-256 and has no setting for the key type: create the CA with the key type you want " +
+	"and put it in the machine configuration before the cluster is created, see the control plane guide"
+
+// talosComponentChecks reads KubeAPIServerConfig, KubeControllerManagerConfig
+// and KubeSchedulerConfig, the Talos 1.14 documents for the control plane.
+func talosComponentChecks(o *unstructured.Unstructured, _ Profile) []Issue {
+	extra, _, _ := unstructured.NestedMap(o.Object, "extraArgs")
+	if v, ok := argValue(extra, "tls-curve-preferences"); ok {
+		return curveFlagIssues("extraArgs tls-curve-preferences", v)
+	}
+	return nil
+}
+
+func talosKubeletChecks(o *unstructured.Unstructured, _ Profile) []Issue {
+	cfg, _, _ := unstructured.NestedMap(o.Object, "config")
+	return kubeletCurveIssues(cfg, "config: ")
+}
+
+// talosEtcdEncryptionChecks reads KubeEtcdEncryptionConfig, whose config is
+// an EncryptionConfiguration without apiVersion and kind.
+func talosEtcdEncryptionChecks(o *unstructured.Unstructured, p Profile) []Issue {
+	cfg, found, _ := unstructured.NestedMap(o.Object, "config")
+	if !found {
+		return nil
+	}
+	return prefixed("config: ", encryptionConfigurationChecks(&unstructured.Unstructured{Object: cfg}, p))
+}
+
+func talosCAConfigChecks(o *unstructured.Unstructured, p Profile) []Issue {
+	what := "the API server and the kubelets trust this CA"
+	if o.GetKind() == "KubeAggregatorCAConfig" {
+		what = "the API server trusts this CA for the aggregation layer"
+	}
+	seen := map[string]bool{}
+	cert, _, _ := unstructured.NestedString(o.Object, "issuingCA", "cert")
+	out := weakKeyIssues(pemOrBase64(cert), "issuingCA.cert", p, RuleClusterKey, what, talosCAFix, seen)
+	accepted, _, _ := unstructured.NestedStringSlice(o.Object, "acceptedCAs")
+	for i, ca := range accepted {
+		out = append(out, weakKeyIssues(pemOrBase64(ca), fmt.Sprintf("acceptedCAs[%d]", i), p, RuleClusterKey, what, talosCAFix, seen)...)
+	}
+	return out
+}
+
+// talosMachineConfigChecks reads the v1alpha1 machine configuration that
+// talosctl gen config writes. Its CA certificates are base64 encoded PEM.
+// Encryption at rest is not judged here, because a separate
+// KubeEtcdEncryptionConfig document can provide it.
+func talosMachineConfigChecks(o *unstructured.Unstructured, p Profile) []Issue {
+	var out []Issue
+	for _, field := range []string{"apiServer", "controllerManager", "scheduler"} {
+		extra, _, _ := unstructured.NestedMap(o.Object, "cluster", field, "extraArgs")
+		if v, ok := argValue(extra, "tls-curve-preferences"); ok {
+			out = append(out, curveFlagIssues("cluster."+field+".extraArgs tls-curve-preferences", v)...)
+		}
+	}
+	extraConfig, _, _ := unstructured.NestedMap(o.Object, "machine", "kubelet", "extraConfig")
+	out = append(out, kubeletCurveIssues(extraConfig, "machine.kubelet.extraConfig: ")...)
+
+	seen := map[string]bool{}
+	for _, ca := range []struct {
+		path []string
+		what string
+	}{
+		{[]string{"cluster", "ca", "crt"}, "the API server and the kubelets trust this CA"},
+		{[]string{"cluster", "aggregatorCA", "crt"}, "the API server trusts this CA for the aggregation layer"},
+		{[]string{"cluster", "etcd", "ca", "crt"}, "etcd trusts this CA"},
+		{[]string{"machine", "ca", "crt"}, "the Talos API trusts this CA"},
+	} {
+		crt, _, _ := unstructured.NestedString(o.Object, ca.path...)
+		if strings.TrimSpace(crt) == "" {
+			continue
+		}
+		out = append(out, weakKeyIssues(pemOrBase64(crt), strings.Join(ca.path, "."), p, RuleClusterKey, ca.what, talosCAFix, seen)...)
 	}
 	return out
 }

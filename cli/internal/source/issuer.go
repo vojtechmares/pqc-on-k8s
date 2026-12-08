@@ -56,3 +56,30 @@ func (c *Cluster) fetchIssuerKeys(ctx context.Context) (*unstructured.Unstructur
 	}
 	return o, nil
 }
+
+const talosMachineConfigName = "talos-machine-config"
+
+// talosMachineConfig wraps a Talos machine configuration of the v1alpha1
+// format, which has `version: v1alpha1` and no kind, as a TalosMachineConfig
+// object. It returns nil for anything else.
+func talosMachineConfig(raw map[string]interface{}) *unstructured.Unstructured {
+	if v, _ := raw["version"].(string); v != "v1alpha1" {
+		return nil
+	}
+	_, hasMachine := raw["machine"].(map[string]interface{})
+	_, hasCluster := raw["cluster"].(map[string]interface{})
+	if !hasMachine && !hasCluster {
+		return nil
+	}
+	obj := map[string]interface{}{
+		"apiVersion": check.GroupPQC + "/v1",
+		"kind":       check.KindTalosMachineConfig,
+		"metadata":   map[string]interface{}{"name": talosMachineConfigName},
+	}
+	for _, k := range []string{"machine", "cluster"} {
+		if v, ok := raw[k]; ok {
+			obj[k] = v
+		}
+	}
+	return &unstructured.Unstructured{Object: obj}
+}
