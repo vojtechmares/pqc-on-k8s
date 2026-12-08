@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# One file per controller. List only the controllers you run.
+resources:
+  - traefik-annotations-no-effect.yaml
+  - contour-annotations-no-effect.yaml
+  - cilium-annotations-no-effect.yaml
+  - pomerium-annotations-no-effect.yaml
+  - citrix-annotations-no-effect.yaml
+  - f5-cis-annotations-no-effect.yaml
+  - avi-ako-annotations-no-effect.yaml
+  - skipper-annotations-no-effect.yaml
+  - kong-annotations-no-effect.yaml
+  - istio-annotations-no-effect.yaml
+  - apisix-annotations-no-effect.yaml
+  - nginx-inc-annotations-no-effect.yaml
+  - emissary-annotations-no-effect.yaml
