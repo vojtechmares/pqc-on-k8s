@@ -1,0 +1,37 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-certificate-ecdsa-p384-only
+  labels:
+    pqc-on-k8s.dev/enforceable: "true"
+  annotations:
+    policies.kyverno.io/title: "Certificate: allow only ECDSA P-384"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Certificate
+    policies.kyverno.io/description: >-
+      Strict profile. Allows cert-manager Certificates only when the private key is ECDSA with
+      size 384 (curve P-384). RSA of any size, ECDSA P-256 and P-521, Ed25519 and an unset
+      privateKey are all flagged. Use this instead of pqc-certificate-rsa-min-size, not
+      together with it.
+    pqc-on-k8s.dev/rule-id: PQC001
+spec:
+  validationActions:
+    - Audit
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["cert-manager.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["certificates"]
+  variables:
+    - name: algorithm
+      expression: >-
+        object.spec.?privateKey.?algorithm.orValue('RSA')
+    - name: size
+      expression: >-
+        int(object.spec.?privateKey.?size.orValue(variables.algorithm == 'ECDSA' ? 256 : 2048))
+  validations:
+    - expression: >-
+        variables.algorithm == 'ECDSA' && variables.size == 384
+      message: "The Certificate private key must be ECDSA with size 384 (P-384). An unset privateKey means RSA 2048 and ECDSA without size means P-256, so set both algorithm and size."

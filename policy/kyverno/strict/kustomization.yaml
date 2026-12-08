@@ -1,0 +1,7 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Key policies, strict: only ECDSA P-384. Use instead of ../baseline.
+resources:
+  - certificate-ecdsa-p384-only.yaml
+  - ingress-key-annotations-ecdsa-p384-only.yaml
+  - gateway-key-annotations-ecdsa-p384-only.yaml

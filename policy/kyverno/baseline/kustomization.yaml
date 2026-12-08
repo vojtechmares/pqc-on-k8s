@@ -1,0 +1,7 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Key policies, baseline: no RSA keys of 2048 bits or less.
+resources:
+  - certificate-rsa-min-size.yaml
+  - ingress-key-annotations.yaml
+  - gateway-key-annotations.yaml

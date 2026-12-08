@@ -1,0 +1,51 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-ingress-key-annotations-ecdsa-p384-only
+  labels:
+    pqc-on-k8s.dev/enforceable: "true"
+  annotations:
+    policies.kyverno.io/title: "Ingress: cert-manager annotations must request ECDSA P-384"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Ingress
+    policies.kyverno.io/description: >-
+      Strict profile. For Ingresses that cert-manager acts on, requires
+      cert-manager.io/private-key-algorithm ECDSA with cert-manager.io/private-key-size 384.
+      Use this instead of pqc-ingress-key-annotations, not together with it.
+    pqc-on-k8s.dev/rule-id: PQC002
+spec:
+  validationActions:
+    - Audit
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["networking.k8s.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["ingresses"]
+  matchConditions:
+    - name: cert-manager-shim-acts-on-ingress
+      expression: >-
+        object.metadata.?annotations.orValue({}).exists(k, k == 'cert-manager.io/cluster-issuer' ||
+        k == 'cert-manager.io/issuer' || (k == 'kubernetes.io/tls-acme' &&
+        object.metadata.annotations[k] == 'true')) && object.spec.?tls.orValue([]).size() > 0
+  variables:
+    - name: annotations
+      expression: >-
+        object.metadata.?annotations.orValue({})
+    - name: algorithm
+      expression: >-
+        'cert-manager.io/private-key-algorithm' in variables.annotations ?
+        variables.annotations['cert-manager.io/private-key-algorithm'] : 'RSA'
+    - name: sizeAnnotation
+      expression: >-
+        'cert-manager.io/private-key-size' in variables.annotations ?
+        variables.annotations['cert-manager.io/private-key-size'] : ''
+    - name: size
+      expression: >-
+        variables.sizeAnnotation == '' ? (variables.algorithm == 'ECDSA' ? 256 : 2048) :
+        (variables.sizeAnnotation.matches('^[0-9]{1,5}$') ? int(variables.sizeAnnotation) : 0)
+  validations:
+    - expression: >-
+        variables.algorithm == 'ECDSA' && variables.size == 384
+      message: "cert-manager will create a Certificate from this resource that is not ECDSA P-384. Set cert-manager.io/private-key-algorithm to ECDSA and cert-manager.io/private-key-size to 384. Without them cert-manager uses RSA 2048."

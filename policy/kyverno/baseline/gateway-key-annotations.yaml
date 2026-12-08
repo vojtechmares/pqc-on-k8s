@@ -1,0 +1,57 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-gateway-key-annotations
+  labels:
+    pqc-on-k8s.dev/enforceable: "true"
+  annotations:
+    policies.kyverno.io/title: "Gateway: cert-manager annotations must not produce weak keys"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Gateway
+    policies.kyverno.io/description: >-
+      Applies to Gateway API Gateways, and to ListenerSets where cert-manager supports them,
+      that carry a cert-manager.io/issuer or cluster-issuer annotation and have a listener
+      with tls.certificateRefs. The Certificate cert-manager creates uses RSA 2048 unless
+      cert-manager.io/private-key-algorithm and private-key-size say otherwise, so a missing
+      annotation is flagged as well.
+    pqc-on-k8s.dev/rule-id: PQC002
+spec:
+  validationActions:
+    - Audit
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["gateway.networking.k8s.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["gateways", "listenersets"]
+      - apiGroups: ["gateway.networking.x-k8s.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["xlistenersets"]
+  matchConditions:
+    - name: cert-manager-shim-acts-on-gateway
+      expression: >-
+        object.metadata.?annotations.orValue({}).exists(k, k == 'cert-manager.io/cluster-issuer' ||
+        k == 'cert-manager.io/issuer') && object.spec.?listeners.orValue([]).exists(l,
+        l.?tls.?certificateRefs.orValue([]).size() > 0)
+  variables:
+    - name: annotations
+      expression: >-
+        object.metadata.?annotations.orValue({})
+    - name: algorithm
+      expression: >-
+        'cert-manager.io/private-key-algorithm' in variables.annotations ?
+        variables.annotations['cert-manager.io/private-key-algorithm'] : 'RSA'
+    - name: sizeAnnotation
+      expression: >-
+        'cert-manager.io/private-key-size' in variables.annotations ?
+        variables.annotations['cert-manager.io/private-key-size'] : ''
+    - name: size
+      expression: >-
+        variables.sizeAnnotation == '' ? (variables.algorithm == 'ECDSA' ? 256 : 2048) :
+        (variables.sizeAnnotation.matches('^[0-9]{1,5}$') ? int(variables.sizeAnnotation) : 0)
+  validations:
+    - expression: >-
+        variables.algorithm != 'RSA' || variables.size > 2048
+      message: "cert-manager will create a Certificate from this resource with an RSA key of 2048 bits or less. Without the private-key annotations cert-manager uses RSA 2048. Set cert-manager.io/private-key-algorithm and cert-manager.io/private-key-size, for example ECDSA and 384, or RSA and 4096."

@@ -1,0 +1,37 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-certificate-rsa-min-size
+  labels:
+    pqc-on-k8s.dev/enforceable: "true"
+  annotations:
+    policies.kyverno.io/title: "Certificate: no RSA keys of 2048 bits or less"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Certificate
+    policies.kyverno.io/description: >-
+      Flags cert-manager Certificates whose private key is RSA with a size of 2048 bits or
+      less. cert-manager uses RSA 2048 when spec.privateKey is unset, so a Certificate without
+      privateKey is flagged too. Set spec.privateKey.algorithm to ECDSA with size 384, or to
+      RSA with a larger size.
+    pqc-on-k8s.dev/rule-id: PQC001
+spec:
+  validationActions:
+    - Audit
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["cert-manager.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["certificates"]
+  variables:
+    - name: algorithm
+      expression: >-
+        object.spec.?privateKey.?algorithm.orValue('RSA')
+    - name: size
+      expression: >-
+        int(object.spec.?privateKey.?size.orValue(2048))
+  validations:
+    - expression: >-
+        variables.algorithm != 'RSA' || variables.size > 2048
+      message: "The Certificate private key is RSA with 2048 bits or less. cert-manager defaults to RSA 2048 when spec.privateKey is not set, so set it explicitly, for example algorithm ECDSA with size 384, or RSA with size 4096."
