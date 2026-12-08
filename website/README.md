@@ -79,12 +79,13 @@ not called Browser Run itself.
 adapter. It claims `www.pqc-on-k8s.dev` as a custom domain, so the `pqc-on-k8s.dev` zone must be on
 the same Cloudflare account.
 
-With Workers Builds, the build command must be `pnpm run build`, which renders the images, and two
-build variables must be set under **Settings** > **Build** > **Build variables and secrets**:
-`CLOUDFLARE_ACCOUNT_ID`, and `BROWSER_RUN_API_TOKEN` as a secret, an API token with the
-"Browser Run - Edit" permission. Workers Builds does not set them, and without them the build fails
-rather than deploy pages whose preview images are missing. Turn on build caching to keep rendered
-images between builds.
+With Workers Builds, the build command must be `pnpm run build`, which renders the images. Set the
+build variable `CLOUDFLARE_ACCOUNT_ID` under **Settings** > **Build** > **Build variables and
+secrets**, and give the API token that Workers Builds created the **Browser Run: Edit** permission in
+**My Profile** > **API Tokens**. Its default permissions do not include Browser Run. Instead, a
+separate token with that permission can go in the build secret `BROWSER_RUN_API_TOKEN`, which the
+script prefers. Without a token that can render, the build fails rather than deploy pages whose
+preview images are missing. Turn on build caching to keep rendered images between builds.
 
 From a machine:
 
