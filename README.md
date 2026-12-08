@@ -65,13 +65,15 @@ Two profiles:
 ## Quick start
 
 ```sh
-# scan manifests without a cluster
-make build-cli
-bin/pqc-check -f policy/tests/fixtures
+# install the CLI
+go install pqc-on-k8s.dev/cli/pqc-check@latest
+
+# scan manifests without a cluster, from a checkout of this repository
+pqc-check -f policy/tests/fixtures
 
 # scan the cluster in your current kubeconfig context, read-only
-bin/pqc-check
-bin/pqc-check --inspect-secrets      # also read tls.crt of referenced Secrets
+pqc-check
+pqc-check --inspect-secrets      # also read tls.crt of referenced Secrets
 
 # install the Kyverno policies in Audit mode (Kyverno 1.20 or newer)
 kubectl apply -k policy/kyverno
@@ -81,6 +83,7 @@ kubectl apply -k policy/kyverno
 
 ```sh
 make test         # CLI tests and the CEL checks of the policies
+make build-cli    # build bin/pqc-check from this checkout
 make website      # install and build the site
 ```
 

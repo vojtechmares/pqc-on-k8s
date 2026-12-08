@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -17,7 +18,8 @@ import (
 	"pqc-on-k8s.dev/cli/internal/source"
 )
 
-// version is set at build time with -ldflags "-X main.version=...".
+// version is set at build time with -ldflags "-X main.version=...". A binary built without it,
+// such as one from go install, reports the module version Go recorded in it instead.
 var version = "dev"
 
 const usage = `pqc-check - find weak TLS certificate keys in Kubernetes
@@ -45,6 +47,18 @@ func (m *multiFlag) String() string     { return strings.Join(*m, ",") }
 func (m *multiFlag) Set(v string) error { *m = append(*m, v); return nil }
 
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
+
+// buildVersion returns the version set at build time, or else the module version Go recorded:
+// v0.1.0 for go install pqc-on-k8s.dev/cli/pqc-check@v0.1.0, a pseudo-version for a commit.
+func buildVersion() string {
+	if version != "dev" {
+		return version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return info.Main.Version
+	}
+	return version
+}
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("pqc-check", flag.ContinueOnError)
@@ -75,7 +89,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if *showVersion {
-		fmt.Fprintln(stdout, "pqc-check", version)
+		fmt.Fprintln(stdout, "pqc-check", buildVersion())
 		return 0
 	}
 

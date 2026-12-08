@@ -5,11 +5,14 @@ is not installed. It applies the same rules as the policies in `../policy`.
 
 Full documentation: <https://www.pqc-on-k8s.dev/guides/cli/>
 
-## Build
+## Install
 
 ```sh
-go build -o ../bin/pqc-check .
+go install pqc-on-k8s.dev/cli/pqc-check@latest
 ```
+
+From a checkout of this repository: `go build -o ../bin/pqc-check ./pqc-check`, or `make build-cli`
+from the repository root. Release tags of this module start with `cli/`, such as `cli/v0.1.0`.
 
 Needs Go 1.27 or newer. The only dependencies are `client-go`, `apimachinery` and `sigs.k8s.io/yaml`.
 
