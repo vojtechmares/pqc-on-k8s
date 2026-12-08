@@ -1,0 +1,16 @@
+# Istio Gateway capped at TLS 1.2
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: istio-gateway-tls12-max
+  namespace: pqc-test
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port: {number: 443, name: https, protocol: HTTPS}
+      hosts: ["app.example.com"]
+      tls:
+        mode: SIMPLE
+        credentialName: app-example-com-tls
+        maxProtocolVersion: TLSV1_2

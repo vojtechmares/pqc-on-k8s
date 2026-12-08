@@ -1,0 +1,18 @@
+# DaemonSet whose pods send one outbound port past the Kuma data plane proxy
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: kuma-exclude-ports-daemonset
+  namespace: pqc-test
+spec:
+  selector:
+    matchLabels: {app: agent}
+  template:
+    metadata:
+      labels: {app: agent}
+      annotations:
+        traffic.kuma.io/exclude-outbound-ports: "8125"
+    spec:
+      containers:
+        - name: agent
+          image: registry.example.com/agent:1.0

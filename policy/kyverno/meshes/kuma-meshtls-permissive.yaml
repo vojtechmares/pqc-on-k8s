@@ -1,0 +1,27 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-kuma-meshtls-permissive
+  annotations:
+    policies.kyverno.io/title: "Kuma: MeshTLS requires mTLS"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: MeshTLS
+    policies.kyverno.io/description: >-
+      Flags MeshTLS policies of Kuma and Kong Mesh with mode Permissive in spec.rules, or in
+      spec.from as Kuma 2.x also accepts. The data plane proxies they select accept plaintext as
+      well as mTLS.
+    pqc-on-k8s.dev/rule-id: PQC008
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["kuma.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["meshtlses"]
+  validations:
+    - expression: >-
+        object.spec.?rules.orValue([]).all(r, r.?default.?mode.orValue('') != 'Permissive') &&
+        object.spec.?from.orValue([]).all(r, r.?default.?mode.orValue('') != 'Permissive')
+      message: "mode is Permissive, so the data plane proxies accept plaintext as well as mTLS. Set it to Strict once every client is in the mesh."

@@ -1,0 +1,53 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-linkerd-skip-ports
+  annotations:
+    policies.kyverno.io/title: "Linkerd: no traffic that skips the proxy"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod, workload and Namespace
+    policies.kyverno.io/description: >-
+      Flags config.linkerd.io/skip-inbound-ports and skip-outbound-ports on pods, pod templates
+      and namespaces. Traffic on those ports does not go through the Linkerd proxy, so Linkerd's
+      mTLS, and the hybrid post-quantum key exchange it negotiates, do not protect it. Linkerd
+      copies these annotations from the namespace to the pods it injects. opaque-ports is not
+      flagged, that traffic stays in mTLS.
+    pqc-on-k8s.dev/rule-id: PQC008
+spec:
+  validationActions: [Audit]
+  # The policy lists the workload kinds itself, so Kyverno must not add rules for them.
+  autogen:
+    podControllers:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods", "namespaces"]
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets", "replicasets"]
+      - apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["jobs", "cronjobs"]
+  matchConditions:
+    # The template of a controller owned Pod, ReplicaSet or Job is checked on its owner.
+    - name: not-owned-by-a-controller
+      expression: >-
+        !(object.kind in ['Pod', 'ReplicaSet', 'Job']) ||
+        !object.metadata.?ownerReferences.orValue([]).exists(r, r.?controller.orValue(false) == true)
+  variables:
+    - name: annotations
+      expression: >-
+        object.kind in ['Pod', 'Namespace'] ? object.metadata.?annotations.orValue({}) :
+        object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.?metadata.?annotations.orValue({}) :
+        object.spec.template.?metadata.?annotations.orValue({})
+  validations:
+    - expression: >-
+        !['config.linkerd.io/skip-inbound-ports', 'config.linkerd.io/skip-outbound-ports']
+        .exists(k, variables.annotations[?k].orValue('').trim() != '')
+      message: "config.linkerd.io/skip-inbound-ports or skip-outbound-ports sends traffic past the Linkerd proxy, so mesh mTLS does not protect it. Remove the exclusion, or make sure the application encrypts that traffic itself."

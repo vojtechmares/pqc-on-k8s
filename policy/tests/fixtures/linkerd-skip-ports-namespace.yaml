@@ -1,0 +1,8 @@
+# Namespace whose injected pods skip the Linkerd proxy on one outbound port
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: linkerd-skip-ports-namespace
+  annotations:
+    linkerd.io/inject: enabled
+    config.linkerd.io/skip-outbound-ports: "5432"

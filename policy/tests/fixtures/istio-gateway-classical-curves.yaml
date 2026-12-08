@@ -1,0 +1,16 @@
+# Istio Gateway whose ecdhCurves leave out the hybrid group
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: istio-gateway-classical-curves
+  namespace: pqc-test
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port: {number: 443, name: https, protocol: HTTPS}
+      hosts: ["app.example.com"]
+      tls:
+        mode: SIMPLE
+        credentialName: app-example-com-tls
+        ecdhCurves: ["X25519", "P-256"]

@@ -1,0 +1,9 @@
+# Submariner with the WireGuard cable driver
+apiVersion: submariner.io/v1alpha1
+kind: Submariner
+metadata:
+  name: submariner
+  namespace: submariner-operator
+spec:
+  cableDriver: wireguard
+  clusterID: cluster-a

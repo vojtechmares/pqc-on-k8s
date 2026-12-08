@@ -1,0 +1,18 @@
+# Istio mesh configuration with ECDSA P-384 workload keys and a hybrid group in the TLS defaults
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: istio
+  namespace: istio-system
+  labels:
+    istio.io/rev: default
+data:
+  mesh: |-
+    defaultConfig:
+      discoveryAddress: istiod.istio-system.svc:15012
+      proxyMetadata:
+        ECC_SIGNATURE_ALGORITHM: "ECDSA"
+        ECC_CURVE: "P384"
+    tlsDefaults:
+      ecdhCurves: ["X25519MLKEM768", "X25519"]
+    rootNamespace: istio-system

@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Service mesh and cluster mesh checks, in Audit mode. One file per check:
+# list only the meshes you run. Independent of the key profile, except
+# istio-workload-key-rsa-min-size.yaml: with the strict profile, list
+# strict/istio-workload-key-ecdsa-p384-only.yaml in its place.
+resources:
+  # Istio
+  - istio-peerauthentication-mtls.yaml
+  - istio-gateway-hybrid-key-exchange.yaml
+  - istio-exclude-ports.yaml
+  - istio-workload-key-rsa-min-size.yaml
+  # Linkerd
+  - linkerd-skip-ports.yaml
+  # Consul
+  - consul-mesh-hybrid-key-exchange.yaml
+  - consul-permissive-mtls.yaml
+  - consul-exclude-ports.yaml
+  # Kuma and Kong Mesh
+  - kuma-meshtls-permissive.yaml
+  - kuma-meshtls-hybrid-key-exchange.yaml
+  - kuma-exclude-ports.yaml
+  # Encryption between nodes and clusters
+  - cilium-wireguard.yaml
+  - calico-wireguard.yaml
+  - submariner-vxlan.yaml

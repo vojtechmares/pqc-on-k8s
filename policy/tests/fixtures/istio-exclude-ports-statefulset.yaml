@@ -1,0 +1,19 @@
+# StatefulSet whose pods send one outbound port past the Istio sidecar
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: istio-exclude-ports-statefulset
+  namespace: pqc-test
+spec:
+  serviceName: cache
+  selector:
+    matchLabels: {app: cache}
+  template:
+    metadata:
+      labels: {app: cache}
+      annotations:
+        traffic.sidecar.istio.io/excludeOutboundPorts: "6379"
+    spec:
+      containers:
+        - name: cache
+          image: registry.example.com/cache:1.0

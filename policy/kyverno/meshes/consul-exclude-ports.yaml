@@ -1,0 +1,53 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-consul-exclude-ports
+  annotations:
+    policies.kyverno.io/title: "Consul: no traffic that skips the sidecar"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod and workload
+    policies.kyverno.io/description: >-
+      Flags the consul.hashicorp.com transparent proxy annotations exclude-inbound-ports,
+      exclude-outbound-ports and exclude-outbound-cidrs on pods and pod templates. Traffic they
+      exclude is not redirected to the sidecar, so Consul's mTLS does not protect it.
+    pqc-on-k8s.dev/rule-id: PQC008
+spec:
+  validationActions: [Audit]
+  # The policy lists the workload kinds itself, so Kyverno must not add rules for them.
+  autogen:
+    podControllers:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets", "replicasets"]
+      - apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["jobs", "cronjobs"]
+  matchConditions:
+    # The template of a controller owned Pod, ReplicaSet or Job is checked on its owner.
+    - name: not-owned-by-a-controller
+      expression: >-
+        !(object.kind in ['Pod', 'ReplicaSet', 'Job']) ||
+        !object.metadata.?ownerReferences.orValue([]).exists(r, r.?controller.orValue(false) == true)
+  variables:
+    - name: annotations
+      expression: >-
+        object.kind == 'Pod' ? object.metadata.?annotations.orValue({}) :
+        object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.?metadata.?annotations.orValue({}) :
+        object.spec.template.?metadata.?annotations.orValue({})
+  validations:
+    - expression: >-
+        !['consul.hashicorp.com/transparent-proxy-exclude-inbound-ports',
+        'consul.hashicorp.com/transparent-proxy-exclude-outbound-ports',
+        'consul.hashicorp.com/transparent-proxy-exclude-outbound-cidrs']
+        .exists(k, variables.annotations[?k].orValue('').trim() != '')
+      message: "A consul.hashicorp.com/transparent-proxy-exclude annotation sends traffic past the Consul sidecar, so mesh mTLS does not protect it. Remove the exclusion, or make sure the application encrypts that traffic itself."

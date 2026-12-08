@@ -1,0 +1,18 @@
+# Deployment whose pods skip the Linkerd proxy on one inbound port
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: linkerd-skip-ports-deployment
+  namespace: pqc-test
+spec:
+  selector:
+    matchLabels: {app: nats}
+  template:
+    metadata:
+      labels: {app: nats}
+      annotations:
+        config.linkerd.io/skip-inbound-ports: "4222"
+    spec:
+      containers:
+        - name: nats
+          image: registry.example.com/nats:1.0

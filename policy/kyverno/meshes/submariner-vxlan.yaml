@@ -1,0 +1,25 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-submariner-vxlan
+  annotations:
+    policies.kyverno.io/title: "Submariner: no unencrypted cable driver"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Submariner
+    policies.kyverno.io/description: >-
+      Flags a Submariner resource whose cableDriver is vxlan. Submariner documents the VXLAN
+      cable driver as an un-encrypted tunnel between the clusters.
+    pqc-on-k8s.dev/rule-id: PQC008
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["submariner.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["submariners"]
+  validations:
+    - expression: >-
+        object.spec.?cableDriver.orValue('') != 'vxlan'
+      message: "The vxlan cable driver connects clusters without encryption. Use libreswan or wireguard, or make sure the network between the clusters is encrypted by other means."

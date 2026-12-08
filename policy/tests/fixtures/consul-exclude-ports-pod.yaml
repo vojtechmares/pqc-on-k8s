@@ -1,0 +1,13 @@
+# Pod whose inbound port is not redirected to the Consul sidecar
+apiVersion: v1
+kind: Pod
+metadata:
+  name: consul-exclude-ports-pod
+  namespace: pqc-test
+  annotations:
+    consul.hashicorp.com/connect-inject: "true"
+    consul.hashicorp.com/transparent-proxy-exclude-inbound-ports: "9090"
+spec:
+  containers:
+    - name: web
+      image: registry.example.com/web:1.0

@@ -1,0 +1,14 @@
+# Istio PeerAuthentication that turns mTLS off on one port
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: istio-peerauthentication-port-disable
+  namespace: pqc-test
+spec:
+  selector:
+    matchLabels: {app: web}
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "8080":
+      mode: DISABLE

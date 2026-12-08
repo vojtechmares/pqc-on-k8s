@@ -1,0 +1,17 @@
+# Istio Gateway that offers the hybrid group first
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: istio-gateway-hybrid
+  namespace: pqc-test
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port: {number: 443, name: https, protocol: HTTPS}
+      hosts: ["app.example.com"]
+      tls:
+        mode: SIMPLE
+        credentialName: app-example-com-tls
+        minProtocolVersion: TLSV1_3
+        ecdhCurves: ["X25519MLKEM768", "X25519"]

@@ -1,0 +1,12 @@
+# Consul Mesh with TLS 1.3 as the minimum in both directions
+apiVersion: consul.hashicorp.com/v1alpha1
+kind: Mesh
+metadata:
+  name: mesh
+  namespace: consul
+spec:
+  tls:
+    incoming:
+      tlsMinVersion: TLSv1_3
+    outgoing:
+      tlsMinVersion: TLSv1_3

@@ -1,0 +1,53 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-kuma-exclude-ports
+  annotations:
+    policies.kyverno.io/title: "Kuma: no traffic that skips the data plane proxy"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod and workload
+    policies.kyverno.io/description: >-
+      Flags the traffic.kuma.io annotations exclude-inbound-ports, exclude-outbound-ports,
+      exclude-inbound-ips and exclude-outbound-ips on pods and pod templates. Traffic they exclude
+      is not redirected to the data plane proxy, so the mesh mTLS of Kuma and Kong Mesh does not
+      protect it.
+    pqc-on-k8s.dev/rule-id: PQC008
+spec:
+  validationActions: [Audit]
+  # The policy lists the workload kinds itself, so Kyverno must not add rules for them.
+  autogen:
+    podControllers:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets", "replicasets"]
+      - apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["jobs", "cronjobs"]
+  matchConditions:
+    # The template of a controller owned Pod, ReplicaSet or Job is checked on its owner.
+    - name: not-owned-by-a-controller
+      expression: >-
+        !(object.kind in ['Pod', 'ReplicaSet', 'Job']) ||
+        !object.metadata.?ownerReferences.orValue([]).exists(r, r.?controller.orValue(false) == true)
+  variables:
+    - name: annotations
+      expression: >-
+        object.kind == 'Pod' ? object.metadata.?annotations.orValue({}) :
+        object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.?metadata.?annotations.orValue({}) :
+        object.spec.template.?metadata.?annotations.orValue({})
+  validations:
+    - expression: >-
+        !['traffic.kuma.io/exclude-inbound-ports', 'traffic.kuma.io/exclude-outbound-ports',
+        'traffic.kuma.io/exclude-inbound-ips', 'traffic.kuma.io/exclude-outbound-ips']
+        .exists(k, variables.annotations[?k].orValue('').trim() != '')
+      message: "A traffic.kuma.io exclude annotation sends traffic past the data plane proxy, so mesh mTLS does not protect it. Remove the exclusion, or make sure the application encrypts that traffic itself."

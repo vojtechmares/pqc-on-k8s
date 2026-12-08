@@ -1,0 +1,30 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-istio-peerauthentication-mtls
+  annotations:
+    policies.kyverno.io/title: "Istio: PeerAuthentication requires mTLS"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: PeerAuthentication
+    policies.kyverno.io/description: >-
+      Flags PeerAuthentication resources whose mtls.mode, or the mode of a port in portLevelMtls,
+      is PERMISSIVE or DISABLE. The workloads they select accept plaintext, which no key exchange
+      protects. Istio also falls back to PERMISSIVE when no PeerAuthentication applies, which a
+      policy on this resource cannot see: add a mesh wide PeerAuthentication with mode STRICT in
+      the root namespace.
+    pqc-on-k8s.dev/rule-id: PQC008
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["security.istio.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["peerauthentications"]
+  validations:
+    - expression: >-
+        !(object.spec.?mtls.?mode.orValue('') in ['PERMISSIVE', 'DISABLE']) &&
+        !object.spec.?portLevelMtls.orValue({}).exists(p,
+          object.spec.portLevelMtls[p].?mode.orValue('') in ['PERMISSIVE', 'DISABLE'])
+      message: "mtls.mode or a portLevelMtls mode is PERMISSIVE or DISABLE, so the selected workloads accept plaintext. Set it to STRICT once every client sends mTLS."

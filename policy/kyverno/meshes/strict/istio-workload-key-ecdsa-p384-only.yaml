@@ -1,0 +1,38 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-istio-workload-key-ecdsa-p384-only
+  annotations:
+    policies.kyverno.io/title: "Istio: allow only ECDSA P-384 workload certificate keys"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: ConfigMap
+    policies.kyverno.io/description: >-
+      Strict profile. Checks the Istio mesh configuration, the ConfigMap istio or
+      istio-<revision>, and passes it only when defaultConfig.proxyMetadata sets
+      ECC_SIGNATURE_ALGORITHM to ECDSA and ECC_CURVE to P384. Use this instead of
+      pqc-istio-workload-key-rsa-min-size, not together with it. The settings are found with a
+      regular expression on data.mesh, not by parsing it.
+    pqc-on-k8s.dev/rule-id: PQC011
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["configmaps"]
+  matchConditions:
+    - name: istio-mesh-config
+      expression: >-
+        (object.metadata.name == 'istio' || object.metadata.name.startsWith('istio-')) &&
+        'mesh' in object.?data.orValue({})
+  variables:
+    - name: mesh
+      expression: >-
+        object.data.mesh
+  validations:
+    - expression: >-
+        variables.mesh.matches(r'(?m)^\s*ECC_SIGNATURE_ALGORITHM:\s*[\x22\x27]?ECDSA[\x22\x27]?\s*$') &&
+        variables.mesh.matches(r'(?m)^\s*ECC_CURVE:\s*[\x22\x27]?P384[\x22\x27]?\s*$')
+      message: "Istio sidecars must generate ECDSA P-384 workload keys. Set ECC_SIGNATURE_ALGORITHM: ECDSA and ECC_CURVE: P384 in defaultConfig.proxyMetadata."

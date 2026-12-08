@@ -1,0 +1,12 @@
+# Kuma MeshTLS that accepts plaintext
+apiVersion: kuma.io/v1alpha1
+kind: MeshTLS
+metadata:
+  name: kuma-meshtls-permissive
+  namespace: kuma-system
+  labels:
+    kuma.io/mesh: default
+spec:
+  rules:
+    - default:
+        mode: Permissive

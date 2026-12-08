@@ -1,0 +1,25 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-consul-permissive-mtls
+  annotations:
+    policies.kyverno.io/title: "Consul: no permissive mTLS"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: ProxyDefaults and ServiceDefaults
+    policies.kyverno.io/description: >-
+      Flags ProxyDefaults and ServiceDefaults with mutualTLSMode permissive, in which the sidecars
+      also accept connections without mTLS. strict is Consul's default.
+    pqc-on-k8s.dev/rule-id: PQC008
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["consul.hashicorp.com"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["proxydefaults", "servicedefaults"]
+  validations:
+    - expression: >-
+        object.spec.?mutualTLSMode.orValue('') != 'permissive'
+      message: "mutualTLSMode is permissive, so the sidecars accept connections without mTLS. Set it to strict, or leave it unset, once every client is in the mesh."

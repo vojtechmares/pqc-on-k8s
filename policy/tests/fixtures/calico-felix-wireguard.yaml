@@ -1,0 +1,7 @@
+# Calico FelixConfiguration with WireGuard encryption between nodes
+apiVersion: crd.projectcalico.org/v1
+kind: FelixConfiguration
+metadata:
+  name: default
+spec:
+  wireguardEnabled: true

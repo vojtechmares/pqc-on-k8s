@@ -1,0 +1,9 @@
+# Consul ServiceDefaults that require mTLS
+apiVersion: consul.hashicorp.com/v1alpha1
+kind: ServiceDefaults
+metadata:
+  name: web
+  namespace: pqc-test
+spec:
+  protocol: http
+  mutualTLSMode: strict

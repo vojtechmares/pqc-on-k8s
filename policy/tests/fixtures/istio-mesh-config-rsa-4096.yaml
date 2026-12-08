@@ -1,0 +1,15 @@
+# Istio mesh configuration of a revision, with RSA 4096 workload keys
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: istio-canary
+  namespace: istio-system
+  labels:
+    istio.io/rev: canary
+data:
+  mesh: |-
+    defaultConfig:
+      discoveryAddress: istiod-canary.istio-system.svc:15012
+      proxyMetadata:
+        WORKLOAD_RSA_KEY_SIZE: "4096"
+    rootNamespace: istio-system

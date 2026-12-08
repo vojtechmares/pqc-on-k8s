@@ -1,6 +1,6 @@
 ---
 title: Kyverno policies
-description: Kyverno policies that flag weak cert-manager keys on Certificates, Ingresses and Gateways, with a strict ECDSA P-384 profile and checks for annotations that cert-manager ignores.
+description: Kyverno policies that flag weak cert-manager keys on Certificates, Ingresses and Gateways, with a strict ECDSA P-384 profile, checks for annotations that cert-manager ignores, and opt-in checks for service meshes and cluster meshes.
 section: Tools
 order: 6
 ---
@@ -44,6 +44,9 @@ kubectl apply -k policy/kyverno
 
 # add the controller specific warnings, only for the controllers you run
 kubectl apply -f policy/kyverno/controllers/traefik-annotations-no-effect.yaml
+
+# add the mesh checks, only for the meshes you run
+kubectl apply -f policy/kyverno/meshes/istio-peerauthentication-mtls.yaml
 ```
 
 Look at what would be flagged:
@@ -68,6 +71,36 @@ certificate policy, which has Kyverno look at every pod and workload that is cre
 
 Move to Deny in steps: run Audit, fix what the reports show, then switch. Deny rejects
 `CREATE` and `UPDATE` of the matched resources, which includes renewals that touch a Certificate.
+
+## Service mesh and cluster mesh checks
+
+These are opt-in, one file per check in `policy/kyverno/meshes/`, and always in Audit mode. Apply
+the ones for what you run, or edit `policy/kyverno/meshes/kustomization.yaml` and apply the
+directory. The background is in [service mesh mTLS](/guides/service-mesh/) and
+[encryption between nodes and clusters](/guides/node-and-cluster-encryption/).
+
+| Policy | Rule | Checks |
+| --- | --- | --- |
+| `pqc-istio-peerauthentication-mtls` | `PQC008` | `PeerAuthentication` with mode `PERMISSIVE` or `DISABLE`, also per port. |
+| `pqc-istio-exclude-ports` | `PQC008` | `traffic.sidecar.istio.io` exclusion annotations on pods and pod templates. |
+| `pqc-istio-gateway-hybrid-key-exchange` | `PQC009` | Istio `Gateway` servers capped below TLS 1.3, or with `ecdhCurves` and no hybrid group. |
+| `pqc-istio-workload-key-rsa-min-size` | `PQC011` | Istio's mesh configuration leaves sidecars on RSA 2048 workload keys. |
+| `pqc-istio-workload-key-ecdsa-p384-only` | `PQC011` | **Strict**, in `meshes/strict/`. Only ECDSA P-384 workload keys. Use it in place of the one above. |
+| `pqc-linkerd-skip-ports` | `PQC008` | Linkerd `skip-inbound-ports` and `skip-outbound-ports` on pods, pod templates and namespaces. |
+| `pqc-consul-mesh-hybrid-key-exchange` | `PQC009` | The Consul `Mesh` TLS settings do not select the hybrid group, per direction. |
+| `pqc-consul-permissive-mtls` | `PQC008` | `ProxyDefaults` and `ServiceDefaults` with `mutualTLSMode: permissive`. |
+| `pqc-consul-exclude-ports` | `PQC008` | Consul transparent proxy exclusion annotations. |
+| `pqc-kuma-meshtls-permissive` | `PQC008` | Kuma `MeshTLS` with mode `Permissive`. |
+| `pqc-kuma-meshtls-hybrid-key-exchange` | `PQC009` | Kuma `MeshTLS` with `tlsVersion.max` below `TLS13`. |
+| `pqc-kuma-exclude-ports` | `PQC008` | `traffic.kuma.io` exclusion annotations. |
+| `pqc-cilium-wireguard` | `PQC010` | WireGuard enabled in `cilium-config`. |
+| `pqc-calico-wireguard` | `PQC010` | WireGuard enabled in a `FelixConfiguration`. |
+| `pqc-submariner-vxlan` | `PQC008` | Submariner with the unencrypted `vxlan` cable driver. |
+
+The policies on pods and workloads skip pods, ReplicaSets and Jobs that a controller owns, and
+check the owner's template instead, so one Deployment gives one report. The Istio workload key
+policies read `data.mesh` of the ConfigMap `istio` or `istio-<revision>` with a regular
+expression, not a YAML parser. The CLI parses it.
 
 ## How the policies decide
 

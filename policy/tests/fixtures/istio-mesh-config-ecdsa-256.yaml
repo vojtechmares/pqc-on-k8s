@@ -1,0 +1,15 @@
+# Istio mesh configuration with ECDSA workload keys on the default curve, P-256
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: istio
+  namespace: istio-system
+  labels:
+    istio.io/rev: default
+data:
+  mesh: |-
+    defaultConfig:
+      discoveryAddress: istiod.istio-system.svc:15012
+      proxyMetadata:
+        ECC_SIGNATURE_ALGORITHM: ECDSA
+    rootNamespace: istio-system

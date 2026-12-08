@@ -1,0 +1,9 @@
+# Istio PeerAuthentication that requires mTLS
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: istio-peerauthentication-strict
+  namespace: istio-system
+spec:
+  mtls:
+    mode: STRICT

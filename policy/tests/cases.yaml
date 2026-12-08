@@ -190,7 +190,7 @@ cases:
     kind: RouteGroup
     baseline: pass
     strict: pass
-# Workloads: pod certificates
+# Workloads: pod certificates and traffic that skips the mesh proxy
   - file: fixtures/pod-certificate-ecdsa-256.yaml
     kind: Deployment
     baseline: pass
@@ -205,5 +205,125 @@ cases:
     strict: fail
   - file: fixtures/workload-clean.yaml
     kind: Deployment
+    baseline: pass
+    strict: pass
+  - file: fixtures/linkerd-skip-ports-deployment.yaml
+    kind: Deployment
+    baseline: fail
+    strict: fail
+  - file: fixtures/linkerd-skip-ports-namespace.yaml
+    kind: Namespace
+    baseline: fail
+    strict: fail
+  - file: fixtures/istio-exclude-ports-statefulset.yaml
+    kind: StatefulSet
+    baseline: fail
+    strict: fail
+  - file: fixtures/consul-exclude-ports-pod.yaml
+    kind: Pod
+    baseline: fail
+    strict: fail
+  - file: fixtures/kuma-exclude-ports-daemonset.yaml
+    kind: DaemonSet
+    baseline: fail
+    strict: fail
+# Istio
+  - file: fixtures/istio-peerauthentication-permissive.yaml
+    kind: PeerAuthentication
+    baseline: fail
+    strict: fail
+  - file: fixtures/istio-peerauthentication-port-disable.yaml
+    kind: PeerAuthentication
+    baseline: fail
+    strict: fail
+  - file: fixtures/istio-peerauthentication-strict.yaml
+    kind: PeerAuthentication
+    baseline: pass
+    strict: pass
+  - file: fixtures/istio-gateway-classical-curves.yaml
+    kind: Gateway
+    baseline: fail
+    strict: fail
+  - file: fixtures/istio-gateway-tls12-max.yaml
+    kind: Gateway
+    baseline: fail
+    strict: fail
+  - file: fixtures/istio-gateway-hybrid.yaml
+    kind: Gateway
+    baseline: pass
+    strict: pass
+  - file: fixtures/istio-mesh-config-default.yaml
+    kind: ConfigMap
+    baseline: fail
+    strict: fail
+  - file: fixtures/istio-mesh-config-ecdsa-256.yaml
+    kind: ConfigMap
+    baseline: pass
+    strict: fail
+  - file: fixtures/istio-mesh-config-ecdsa-384.yaml
+    kind: ConfigMap
+    baseline: pass
+    strict: pass
+  - file: fixtures/istio-mesh-config-rsa-4096.yaml
+    kind: ConfigMap
+    baseline: pass
+    strict: fail
+# Consul
+  - file: fixtures/consul-mesh-default-tls.yaml
+    kind: Mesh
+    baseline: fail
+    strict: fail
+  - file: fixtures/consul-mesh-tls13.yaml
+    kind: Mesh
+    baseline: pass
+    strict: pass
+  - file: fixtures/consul-mesh-classical-curves.yaml
+    kind: Mesh
+    baseline: fail
+    strict: fail
+  - file: fixtures/consul-proxydefaults-permissive.yaml
+    kind: ProxyDefaults
+    baseline: fail
+    strict: fail
+  - file: fixtures/consul-servicedefaults-strict.yaml
+    kind: ServiceDefaults
+    baseline: pass
+    strict: pass
+# Kuma and Kong Mesh
+  - file: fixtures/kuma-meshtls-permissive.yaml
+    kind: MeshTLS
+    baseline: fail
+    strict: fail
+  - file: fixtures/kuma-meshtls-tls12-max.yaml
+    kind: MeshTLS
+    baseline: fail
+    strict: fail
+  - file: fixtures/kuma-meshtls-strict.yaml
+    kind: MeshTLS
+    baseline: pass
+    strict: pass
+# Encryption between nodes and clusters
+  - file: fixtures/cilium-config-wireguard.yaml
+    kind: ConfigMap
+    baseline: fail
+    strict: fail
+  - file: fixtures/cilium-config-ipsec.yaml
+    kind: ConfigMap
+    baseline: pass
+    strict: pass
+  - file: fixtures/calico-felix-wireguard.yaml
+    kind: FelixConfiguration
+    baseline: fail
+    strict: fail
+  - file: fixtures/calico-felix-clean.yaml
+    kind: FelixConfiguration
+    baseline: pass
+    strict: pass
+  - file: fixtures/submariner-vxlan.yaml
+    kind: Submariner
+    baseline: fail
+    strict: fail
+  - file: fixtures/submariner-wireguard.yaml
+    kind: Submariner
     baseline: pass
     strict: pass

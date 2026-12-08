@@ -14,6 +14,8 @@ kyverno/
   strict/            key policies: only ECDSA P-384, use instead of baseline, includes pod certificates (PQC011)
   no-effect/         warns about cert-manager annotations on HTTPRoute and GRPCRoute (PQC003)
   controllers/       the same warning for Traefik, Contour, Kong, Cilium, Pomerium, Citrix, F5 CIS, Avi AKO, Skipper, Istio, APISIX, NGINX Inc, Emissary
+  meshes/            opt-in checks for Istio, Linkerd, Consul, Kuma, Cilium, Calico and Submariner (PQC008 to PQC011)
+  meshes/strict/     the strict variant of the Istio workload key check
   profiles/          kustomize overlays: baseline, strict, baseline-enforce, strict-enforce
   kustomization.yaml default install: the baseline profile in Audit mode
 tests/
@@ -30,10 +32,13 @@ kubectl apply -k policy/kyverno                          # baseline, Audit
 kubectl apply -k policy/kyverno/profiles/strict          # strict, Audit
 kubectl apply -k policy/kyverno/profiles/baseline-enforce  # baseline, Deny
 kubectl apply -f policy/kyverno/controllers/traefik-annotations-no-effect.yaml
+kubectl apply -f policy/kyverno/meshes/istio-peerauthentication-mtls.yaml
 ```
 
 Policies are applied in **Audit** mode by default. The enforce profiles switch only the key
-policies to Deny, the no-effect policies always stay in Audit.
+policies to Deny, the no-effect and mesh policies always stay in Audit. The mesh policies are not
+in any profile: apply the files for the meshes you run, or edit `meshes/kustomization.yaml` and
+apply the directory.
 
 ## Behaviour worth knowing
 
@@ -45,6 +50,11 @@ policies to Deny, the no-effect policies always stay in Audit.
   certificate annotations from HTTPRoute or controller specific resources. They warn only.
 - A single-resource policy cannot follow a Secret reference to its Certificate. The CLI in
   `../cli` does.
+- The policies on pods and workloads turn off Kyverno's automatic rules for pod controllers and
+  list the workload kinds themselves. Pods, ReplicaSets and Jobs that a controller owns are
+  skipped, their owner is checked.
+- The Istio workload key policies match the mesh settings in the ConfigMap `istio` or
+  `istio-<revision>` with regular expressions on `data.mesh`. The CLI parses the YAML instead.
 
 ## Tests
 
@@ -59,8 +69,8 @@ with numbers decoded as floats and as integers. It checks logic and syntax, not 
 have not been run yet. The Go tests check that their paths, resource names and expected results
 are consistent with the policies, the fixtures and `cases.yaml`.
 
-The policy manifests were also checked once against the `ValidatingPolicy` CRD schema of Kyverno
-v1.20.0 (`config/crds/policies.kyverno.io/policies.kyverno.io_validatingpolicies.yaml`, version
+The policy manifests, including the mesh policies, were also checked against the
+`ValidatingPolicy` CRD schema of Kyverno v1.20.0 (`config/crds/policies.kyverno.io/policies.kyverno.io_validatingpolicies.yaml`, version
 `v1`): no unknown fields, no missing required fields, valid enum values. That check used a
 throwaway script and is not part of the repository's tests. The shape of the `kyverno-test.yaml`
 files was compared by hand with the upstream `test/cli/test-validating-policy` examples.

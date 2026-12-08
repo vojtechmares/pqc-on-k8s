@@ -1,0 +1,9 @@
+# Istio PeerAuthentication that accepts plaintext
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: istio-peerauthentication-permissive
+  namespace: pqc-test
+spec:
+  mtls:
+    mode: PERMISSIVE

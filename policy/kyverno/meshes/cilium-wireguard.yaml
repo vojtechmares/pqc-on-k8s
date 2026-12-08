@@ -1,0 +1,29 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-cilium-wireguard
+  annotations:
+    policies.kyverno.io/title: "Cilium: WireGuard encryption is classical"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: ConfigMap
+    policies.kyverno.io/description: >-
+      Reports the Cilium configuration, the ConfigMap cilium-config, when enable-wireguard is true.
+      Cilium's WireGuard encryption between nodes, and across a Cluster Mesh, uses an X25519 key
+      exchange without a pre-shared key, so recorded traffic is open to a future quantum computer.
+      It is a report, not a call to turn encryption off: add a hybrid key exchange on top for
+      traffic that must stay confidential for years.
+    pqc-on-k8s.dev/rule-id: PQC010
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["configmaps"]
+        resourceNames: ["cilium-config"]
+  validations:
+    - expression: >-
+        object.?data[?'enable-wireguard'].orValue('') != 'true'
+      message: "Cilium encrypts traffic between nodes with WireGuard, using an X25519 key exchange and no pre-shared key. Traffic that must stay confidential for years needs a hybrid post-quantum key exchange on top, such as TLS 1.3 with X25519MLKEM768."
