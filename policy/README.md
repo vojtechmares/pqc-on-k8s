@@ -11,7 +11,7 @@ Full documentation: <https://www.pqc-on-k8s.dev/guides/kyverno-policies/>
 ```text
 kyverno/
   baseline/          key policies: no RSA of 2048 bits or less (PQC001, PQC002)
-  strict/            key policies: only ECDSA P-384, use instead of baseline
+  strict/            key policies: only ECDSA P-384, use instead of baseline, includes pod certificates (PQC011)
   no-effect/         warns about cert-manager annotations on HTTPRoute and GRPCRoute (PQC003)
   controllers/       the same warning for Traefik, Contour, Kong, Cilium, Pomerium, Citrix, F5 CIS, Avi AKO, Skipper, Istio, APISIX, NGINX Inc, Emissary
   profiles/          kustomize overlays: baseline, strict, baseline-enforce, strict-enforce

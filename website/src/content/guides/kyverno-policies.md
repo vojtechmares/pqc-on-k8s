@@ -22,6 +22,7 @@ is deprecated, so none are provided.
 | `pqc-certificate-ecdsa-p384-only` | `PQC001` | **Strict.** Only ECDSA with size 384. |
 | `pqc-ingress-key-annotations-ecdsa-p384-only` | `PQC002` | **Strict.** The Ingress annotations must request ECDSA 384. |
 | `pqc-gateway-key-annotations-ecdsa-p384-only` | `PQC002` | **Strict.** The same for Gateway and ListenerSet. |
+| `pqc-pod-certificate-ecdsa-p384-only` | `PQC011` | **Strict.** `podCertificate` volumes in pods and workloads must use `ECDSAP384`. See [pod certificates](/guides/pod-certificates/). |
 
 The rule IDs match the [`pqc-check` CLI](/guides/cli/), so findings from both tools line up.
 
@@ -62,7 +63,8 @@ kubectl get policyreport,clusterpolicyreport -A | grep -i pqc
 
 Pick one key profile. The strict policies replace the baseline ones, they are not meant to run
 together. The no-effect policies always stay in Audit mode, because a warning about an annotation
-that does nothing is not worth blocking a deploy for.
+that does nothing is not worth blocking a deploy for. The strict profiles also contain the pod
+certificate policy, which has Kyverno look at every pod and workload that is created or updated.
 
 Move to Deny in steps: run Audit, fix what the reports show, then switch. Deny rejects
 `CREATE` and `UPDATE` of the matched resources, which includes renewals that touch a Certificate.

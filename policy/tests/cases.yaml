@@ -190,3 +190,20 @@ cases:
     kind: RouteGroup
     baseline: pass
     strict: pass
+# Workloads: pod certificates
+  - file: fixtures/pod-certificate-ecdsa-256.yaml
+    kind: Deployment
+    baseline: pass
+    strict: fail
+  - file: fixtures/pod-certificate-ecdsa-384.yaml
+    kind: Pod
+    baseline: pass
+    strict: pass
+  - file: fixtures/pod-certificate-cronjob-rsa-3072.yaml
+    kind: CronJob
+    baseline: pass
+    strict: fail
+  - file: fixtures/workload-clean.yaml
+    kind: Deployment
+    baseline: pass
+    strict: pass

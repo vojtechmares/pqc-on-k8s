@@ -1,0 +1,18 @@
+# Deployment with a Linkerd opaque port, which stays inside mesh mTLS
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: workload-clean
+  namespace: pqc-test
+spec:
+  selector:
+    matchLabels: {app: db}
+  template:
+    metadata:
+      labels: {app: db}
+      annotations:
+        config.linkerd.io/opaque-ports: "5432"
+    spec:
+      containers:
+        - name: db
+          image: registry.example.com/db:1.0

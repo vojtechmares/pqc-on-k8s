@@ -1,0 +1,20 @@
+# Pod with a pod certificate projected volume, ECDSA P-384 key
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-certificate-ecdsa-384
+  namespace: pqc-test
+spec:
+  containers:
+    - name: web
+      image: registry.example.com/web:1.0
+      volumeMounts:
+        - {name: credentials, mountPath: /var/run/credentials}
+  volumes:
+    - name: credentials
+      projected:
+        sources:
+          - podCertificate:
+              signerName: example.com/workload
+              keyType: ECDSAP384
+              credentialBundlePath: credentialbundle.pem

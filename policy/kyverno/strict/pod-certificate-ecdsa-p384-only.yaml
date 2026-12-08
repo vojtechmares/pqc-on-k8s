@@ -1,0 +1,55 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-pod-certificate-ecdsa-p384-only
+  labels:
+    pqc-on-k8s.dev/enforceable: "true"
+  annotations:
+    policies.kyverno.io/title: "Pod certificates: allow only ECDSA P-384"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Pod and workload
+    policies.kyverno.io/description: >-
+      Strict profile. Checks podCertificate projected volume sources (Kubernetes 1.37 and later)
+      in pods and pod templates, and allows only keyType ECDSAP384. The baseline profile has no
+      counterpart: the smallest key type Kubernetes accepts is RSA3072.
+    pqc-on-k8s.dev/rule-id: PQC011
+spec:
+  validationActions:
+    - Audit
+  # The policy lists the workload kinds itself, so Kyverno must not add rules for them.
+  autogen:
+    podControllers:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets", "replicasets"]
+      - apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["jobs", "cronjobs"]
+  matchConditions:
+    # The template of a controller owned Pod, ReplicaSet or Job is checked on its owner.
+    - name: not-owned-by-a-controller
+      expression: >-
+        !(object.kind in ['Pod', 'ReplicaSet', 'Job']) ||
+        !object.metadata.?ownerReferences.orValue([]).exists(r, r.?controller.orValue(false) == true)
+  variables:
+    - name: podSpec
+      expression: >-
+        object.kind == 'Pod' ? object.spec :
+        object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.spec :
+        object.spec.template.spec
+  validations:
+    - expression: >-
+        variables.podSpec.?volumes.orValue([]).all(v,
+          v.?projected.?sources.orValue([]).all(s,
+            s.?podCertificate.?keyType.orValue('ECDSAP384') == 'ECDSAP384'))
+      message: "A podCertificate projected volume source must use keyType ECDSAP384."

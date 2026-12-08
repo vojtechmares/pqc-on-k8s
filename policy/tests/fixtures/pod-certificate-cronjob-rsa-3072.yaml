@@ -1,0 +1,25 @@
+# CronJob with a pod certificate projected volume, RSA 3072 key
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pod-certificate-cronjob-rsa-3072
+  namespace: pqc-test
+spec:
+  schedule: "0 3 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: report
+              image: registry.example.com/report:1.0
+          volumes:
+            - name: credentials
+              projected:
+                sources:
+                  - podCertificate:
+                      signerName: example.com/workload
+                      keyType: RSA3072
+                      keyPath: tls.key
+                      certificateChainPath: tls.crt
