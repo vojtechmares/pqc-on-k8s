@@ -1,6 +1,6 @@
 ---
 title: pqc-check, the standalone CLI
-description: A single Go binary that scans a cluster or manifest files for weak TLS keys in certificates, Ingresses, Gateways and ingress controller resources, and for service mesh and cluster mesh settings without post-quantum protection, without needing Kyverno.
+description: A single Go binary that scans a cluster or manifest files for weak TLS keys in certificates, Ingresses, Gateways, ingress controller resources and the control plane, and for mesh, load balancer, database and gateway TLS settings without post-quantum protection, without needing Kyverno.
 section: Tools
 order: 17
 ---
@@ -17,6 +17,17 @@ cluster or to manifest files, as one static binary with no cluster side componen
 - encryption between nodes and clusters in Cilium, Calico, Submariner and Skupper, see
   [encryption between nodes and clusters](/guides/node-and-cluster-encryption/)
 - `podCertificate` volumes in pods and workloads, see [pod certificates](/guides/pod-certificates/)
+- the control plane: the cluster CA, kubeadm's key algorithm, the service account issuer keys, the
+  CAs of webhooks and aggregated APIs, and curve settings, on kubeadm, K3s, RKE2, Talos Linux and
+  k0s, see [control plane keys](/guides/control-plane/) and
+  [settings per distribution](/guides/distributions/)
+- whether the API server encrypts Secrets at rest, see [Secrets at rest](/guides/secrets-at-rest/)
+- TLS security policies of AWS load balancers, see [cloud load balancers](/guides/cloud-load-balancers/)
+- TLS settings of CloudNativePG, Strimzi and RabbitMQ, see
+  [databases and message brokers](/guides/databases-and-brokers/)
+- TLS from clients and to backends in Envoy Gateway and Traefik, see [backend TLS](/guides/backend-tls/)
+- the keys that Kyverno and Sigstore policy-controller verify image signatures with, see
+  [image signing keys](/guides/image-signing/)
 
 Beyond single resources it follows TLS Secret references from the controller specific resources back to
 the Certificate that fills them. With `--inspect-secrets` it also reads the certificate in the
@@ -56,6 +67,20 @@ pqc-check -f manifests/                 # a directory, searched recursively
 pqc-check -f deploy.yaml -f - < more.yaml
 helm template ./chart | pqc-check -f -  # standard input
 ```
+
+Besides Kubernetes manifests, `-f` reads kubeadm's `ClusterConfiguration`, a
+`KubeletConfiguration` and an `EncryptionConfiguration` file, k0s's `ClusterConfig`
+(`k0s.yaml`), a Talos machine configuration in the v1alpha1 format or as Talos 1.14 documents,
+and a saved copy of the service account issuer keys from `/openid/v1/jwks`:
+
+```sh
+kubectl get --raw /openid/v1/jwks > jwks.json
+pqc-check -f jwks.json -f /etc/kubernetes/enc/config.yaml
+pqc-check -f controlplane.yaml   # Talos
+pqc-check -f /etc/k0s/k0s.yaml   # k0s
+```
+
+K3s and RKE2 configuration files have no `kind`, so they are not read.
 
 Pick the profile and output:
 
@@ -120,9 +145,12 @@ automatically, without a flag.
 | `PQC006` | info | A TLS Secret reference could not be resolved. Never treated as fine or weak. |
 | `PQC007` | warning | A cert-manager annotation value cannot be parsed, for example a non-numeric size. |
 | `PQC008` | warning | Traffic can skip mesh or tunnel encryption: permissive mTLS, a proxy exclusion annotation, or an unencrypted tunnel. |
-| `PQC009` | warning | TLS settings rule out the hybrid key exchange: a TLS version below 1.3, or a curve list without a hybrid group. |
+| `PQC009` | warning | TLS settings rule out the hybrid key exchange: a TLS version below 1.3, a curve or group list without a hybrid group, or a load balancer security policy without post-quantum key exchange. |
 | `PQC010` | warning | Encryption between nodes or clusters uses a classical key exchange only, such as WireGuard in Cilium or Calico. |
 | `PQC011` | error | Workload certificates get a weak key: Istio's sidecar key settings or a `podCertificate` key type. |
+| `PQC012` | error | A cluster key is weak: kubeadm's key algorithm, a service account issuer key, or the CA of a webhook or aggregated API. |
+| `PQC013` | warning | Secrets are not encrypted at rest, or, with the strict profile, with an AES key shorter than 256 bits. |
+| `PQC014` | error | Image signatures are verified with a weak key. |
 
 ## Permissions
 
@@ -148,10 +176,11 @@ rules:
                 "security.istio.io", "consul.hashicorp.com", "kuma.io", "crd.projectcalico.org", "projectcalico.org", "submariner.io", "skupper.io"]
     resources: ["*"]
     verbs: ["get", "list"]
-  # pods and workloads for exclusion annotations and pod certificates, namespaces for
-  # Linkerd, configmaps for the cilium-config and Istio mesh configuration
+  # pods and workloads for exclusion annotations, pod certificates and control plane flags,
+  # namespaces for Linkerd, configmaps for the cilium-config, Istio mesh and kubeadm
+  # configuration, services for AWS load balancers
   - apiGroups: [""]
-    resources: ["pods", "namespaces", "configmaps"]
+    resources: ["pods", "namespaces", "configmaps", "services"]
     verbs: ["get", "list"]
   - apiGroups: ["apps"]
     resources: ["deployments", "statefulsets", "daemonsets", "replicasets"]
@@ -159,11 +188,58 @@ rules:
   - apiGroups: ["batch"]
     resources: ["jobs", "cronjobs"]
     verbs: ["get", "list"]
+  # CAs of webhooks, aggregated APIs and conversion webhooks
+  - apiGroups: ["admissionregistration.k8s.io"]
+    resources: ["validatingwebhookconfigurations", "mutatingwebhookconfigurations"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apiregistration.k8s.io"]
+    resources: ["apiservices"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apiextensions.k8s.io"]
+    resources: ["customresourcedefinitions"]
+    verbs: ["get", "list"]
+  # image signing keys
+  - apiGroups: ["policies.kyverno.io"]
+    resources: ["imagevalidatingpolicies", "namespacedimagevalidatingpolicies"]
+    verbs: ["get", "list"]
+  - apiGroups: ["kyverno.io"]
+    resources: ["clusterpolicies", "policies"]
+    verbs: ["get", "list"]
+  - apiGroups: ["policy.sigstore.dev"]
+    resources: ["clusterimagepolicies"]
+    verbs: ["get", "list"]
+  # load balancers, databases, brokers and gateways
+  - apiGroups: ["elbv2.k8s.aws"]
+    resources: ["ingressclassparams"]
+    verbs: ["get", "list"]
+  - apiGroups: ["gateway.k8s.aws"]
+    resources: ["loadbalancerconfigurations"]
+    verbs: ["get", "list"]
+  - apiGroups: ["postgresql.cnpg.io"]
+    resources: ["clusters"]
+    verbs: ["get", "list"]
+  - apiGroups: ["kafka.strimzi.io"]
+    resources: ["kafkas"]
+    verbs: ["get", "list"]
+  - apiGroups: ["rabbitmq.com"]
+    resources: ["rabbitmqclusters"]
+    verbs: ["get", "list"]
+  - apiGroups: ["gateway.envoyproxy.io"]
+    resources: ["envoyproxies", "clienttrafficpolicies"]
+    verbs: ["get", "list"]
+  # the service account issuer keys
+  - nonResourceURLs: ["/openid/v1/jwks"]
+    verbs: ["get"]
 ```
 
-ConfigMaps are listed with two selectors only, `metadata.name=cilium-config` and the label
-`istio.io/rev`, and of those only `cilium-config` and Istio's mesh configuration are kept. Pods
-that a controller owns are dropped while listing, their owner is checked instead.
+ConfigMaps are listed only by name, `cilium-config`, `kubeadm-config`, `kubelet-config` and
+`kube-root-ca.crt` in `kube-system`, and by the labels `istio.io/rev` and
+`k0s.k0sproject.io/worker-profile`. Of those only `cilium-config`, Istio's mesh configuration, and
+kubeadm's, the cluster CA's and k0s's worker profile ConfigMaps in `kube-system` are kept. Pods that a controller owns are dropped while listing, their owner is checked instead. The
+mirror Pods of static Pods, such as `kube-apiserver`, name their Node as controller and are kept.
+Services are kept only when they have an AWS TLS listener, and CustomResourceDefinitions only when
+they convert with a webhook. The service account issuer keys are read from `/openid/v1/jwks`;
+when the API server does not serve it, it is skipped like a kind the cluster does not have.
 
 `--inspect-secrets` needs `get` on `secrets`. Granting that is a real decision: it exposes the
 private keys of those Secrets to the identity that holds it. The tool fetches only the Secrets
@@ -183,10 +259,17 @@ continues.
 
 ## Limits
 
-- Hybrid key exchange settings are checked only for the meshes on the
-  [service mesh](/guides/service-mesh/) page, and only where a resource rules it out. Ingress
-  controllers are not checked. Use [`openssl s_client`](/guides/hybrid-key-exchange/) to test
-  what an endpoint serves.
+- Hybrid key exchange settings are checked only where a resource rules it out: for the meshes on
+  the [service mesh](/guides/service-mesh/) page, Kubernetes components, AWS load balancers,
+  CloudNativePG, Strimzi, RabbitMQ, Envoy Gateway and Traefik. Other ingress controllers are not
+  checked, and no resource shows the TLS library a server is built with. Use
+  [`openssl s_client`](/guides/hybrid-key-exchange/) to test what an endpoint serves.
+- Control plane settings are seen only where the cluster shows them: kubeadm's and k0s's
+  ConfigMaps, and the `kube-apiserver` Pod of kubeadm, RKE2 and Talos. K3s and k0s run the API
+  server as a process, and managed clusters show nothing of it. An `EncryptionConfiguration` is
+  read only from a file given with `-f`. See [settings per distribution](/guides/distributions/).
+- Image signing keys are checked when the policy holds the key or certificate itself. Keys
+  referenced through a KMS, a Secret or keyless signing are not.
 - Istio's workload key settings are read from the mesh configuration only. A pod's
   `proxy.istio.io/config` annotation or a `ProxyConfig` can override them.
 - Linkerd's certificates are not checked, because Linkerd requires ECDSA P-256.

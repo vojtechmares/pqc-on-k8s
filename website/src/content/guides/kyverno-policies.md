@@ -1,6 +1,6 @@
 ---
 title: Kyverno policies
-description: Kyverno policies that flag weak cert-manager keys on Certificates, Ingresses and Gateways, with a strict ECDSA P-384 profile, checks for annotations that cert-manager ignores, and opt-in checks for service meshes and cluster meshes.
+description: Kyverno policies that flag weak cert-manager keys on Certificates, Ingresses and Gateways, with a strict ECDSA P-384 profile, checks for annotations that cert-manager ignores, and opt-in checks for service meshes, the control plane, cloud load balancers, databases and gateways.
 section: Tools
 order: 16
 ---
@@ -98,9 +98,41 @@ directory. The background is in [service mesh mTLS](/guides/service-mesh/) and
 | `pqc-submariner-vxlan` | `PQC008` | Submariner with the unencrypted `vxlan` cable driver. |
 
 The policies on pods and workloads skip pods, ReplicaSets and Jobs that a controller owns, and
-check the owner's template instead, so one Deployment gives one report. The Istio workload key
+check the owner's template instead, so one Deployment gives one report. The mirror Pods of static
+Pods name their Node as controller, have no other owner to check, and are kept. The Istio workload key
 policies read `data.mesh` of the ConfigMap `istio` or `istio-<revision>` with a regular
 expression, not a YAML parser. The CLI parses it.
+
+## Platform, cloud, database and gateway checks
+
+Also opt-in and in Audit mode, one file per check, in four directories. Each has a
+`kustomization.yaml` that lists its files.
+
+| Policy | Rule | Checks |
+| --- | --- | --- |
+| `platform/` `pqc-kubeadm-encryption-algorithm` | `PQC012` | kubeadm's `encryptionAlgorithm` is unset or `RSA-2048`. See [control plane keys](/guides/control-plane/). |
+| `platform/strict/` `pqc-kubeadm-encryption-algorithm-ecdsa-p384-only` | `PQC012` | **Strict.** Only `ECDSA-P384`. Use it in place of the one above. |
+| `platform/` `pqc-kubelet-curve-preferences` | `PQC009` | kubeadm's kubelet configuration has a `tlsCurvePreferences` list without a hybrid group. |
+| `platform/` `pqc-control-plane-curve-preferences` | `PQC009` | A `--tls-curve-preferences` flag without a hybrid group. |
+| `platform/` `pqc-k0s-kubelet-curve-preferences` | `PQC009` | A k0s worker profile ConfigMap whose kubelet configuration has `tlsCurvePreferences` without a hybrid group. See [settings per distribution](/guides/distributions/). |
+| `platform/` `pqc-kube-apiserver-encryption-at-rest` | `PQC013` | `kube-apiserver` runs without `--encryption-provider-config`. See [Secrets at rest](/guides/secrets-at-rest/). |
+| `cloud/` `pqc-aws-alb-ssl-policy` | `PQC009` | An ALB Ingress with HTTPS and no security policy with PQ in its name. See [cloud load balancers](/guides/cloud-load-balancers/). |
+| `cloud/` `pqc-aws-nlb-ssl-policy` | `PQC009` | The same for a Service with an NLB TLS listener. |
+| `cloud/` `pqc-aws-ingressclassparams-ssl-policy` | `PQC009` | An `IngressClassParams` with a classical `sslPolicy`. |
+| `cloud/` `pqc-aws-gateway-ssl-policy` | `PQC009` | A `LoadBalancerConfiguration` listener with a classical `sslPolicy`. |
+| `data/` `pqc-cnpg-ssl-groups` | `PQC009` | A CloudNativePG `Cluster` whose `ssl_groups` has no hybrid group. See [databases and message brokers](/guides/databases-and-brokers/). |
+| `data/` `pqc-strimzi-kafka-tls13` | `PQC009` | A Strimzi `Kafka` whose `ssl.enabled.protocols` leaves out TLS 1.3. |
+| `data/` `pqc-rabbitmq-tls13` | `PQC009` | A `RabbitmqCluster` whose `ssl_options.versions` leave out TLS 1.3. |
+| `gateways/` `pqc-envoy-gateway-backend-tls` | `PQC009` | Envoy Gateway `EnvoyProxy` `backendTLS` capped below TLS 1.3, or with curves and no hybrid group. See [backend TLS](/guides/backend-tls/). |
+| `gateways/` `pqc-envoy-gateway-client-tls` | `PQC009` | The same for `ClientTrafficPolicy` `tls`. |
+| `gateways/` `pqc-traefik-tls-hybrid-key-exchange` | `PQC009` | Traefik `TLSOption` and `ServersTransport` capped below TLS 1.3, or curves without a hybrid group. |
+
+The kubeadm and kubelet policies read the ConfigMaps `kubeadm-config` and `kubelet-config` in
+`kube-system` with a regular expression, the k0s policy its `worker-config` ConfigMaps, and the
+flag policies read only the `--flag=value` form that kubeadm, RKE2 and Talos write into their
+static Pods. Managed clusters, K3s and k0s run the API server without a Pod. The CA bundles of webhooks and
+aggregated APIs, the service account issuer keys and image signing keys are PEM or JSON Web Keys,
+which these policies do not decode: the [`pqc-check` CLI](/guides/cli/) checks them.
 
 ## How the policies decide
 
