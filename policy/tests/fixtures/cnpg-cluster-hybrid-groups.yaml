@@ -1,0 +1,13 @@
+# CloudNativePG Cluster that offers X25519MLKEM768 first
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: db-hybrid-groups
+  namespace: pqc-test
+spec:
+  instances: 3
+  imageName: ghcr.io/cloudnative-pg/postgresql:18
+  storage: {size: 10Gi}
+  postgresql:
+    parameters:
+      ssl_groups: X25519MLKEM768:X25519:prime256v1

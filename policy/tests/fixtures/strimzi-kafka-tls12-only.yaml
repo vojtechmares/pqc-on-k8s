@@ -1,0 +1,17 @@
+# Strimzi Kafka cluster that allows only TLS 1.2
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: events
+  namespace: pqc-test
+spec:
+  kafka:
+    version: 4.1.0
+    listeners:
+      - name: tls
+        port: 9093
+        type: internal
+        tls: true
+    config:
+      ssl.enabled.protocols: TLSv1.2
+      ssl.protocol: TLSv1.2

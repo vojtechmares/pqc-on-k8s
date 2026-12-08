@@ -1,0 +1,13 @@
+# RabbitMQ cluster that allows only TLS 1.2
+apiVersion: rabbitmq.com/v1beta1
+kind: RabbitmqCluster
+metadata:
+  name: broker
+  namespace: pqc-test
+spec:
+  replicas: 3
+  tls:
+    secretName: broker-tls
+  rabbitmq:
+    additionalConfig: |
+      ssl_options.versions.1 = tlsv1.2

@@ -377,3 +377,20 @@ cases:
     kind: LoadBalancerConfiguration
     baseline: fail
     strict: fail
+# Databases and message brokers
+  - file: fixtures/cnpg-cluster-default-groups.yaml
+    kind: Cluster
+    baseline: fail
+    strict: fail
+  - file: fixtures/cnpg-cluster-hybrid-groups.yaml
+    kind: Cluster
+    baseline: pass
+    strict: pass
+  - file: fixtures/strimzi-kafka-tls12-only.yaml
+    kind: Kafka
+    baseline: fail
+    strict: fail
+  - file: fixtures/rabbitmq-tls12-only.yaml
+    kind: RabbitmqCluster
+    baseline: fail
+    strict: fail

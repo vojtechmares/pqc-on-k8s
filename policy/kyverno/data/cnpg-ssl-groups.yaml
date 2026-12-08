@@ -1,0 +1,35 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-cnpg-ssl-groups
+  annotations:
+    policies.kyverno.io/title: "CloudNativePG: offer a hybrid key exchange"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Cluster
+    policies.kyverno.io/description: >-
+      Checks CloudNativePG Clusters. PostgreSQL offers only the groups in ssl_groups,
+      X25519:prime256v1 by default in PostgreSQL 18, whatever OpenSSL could offer, so a Cluster is
+      flagged unless spec.postgresql.parameters.ssl_groups names a hybrid group such as
+      X25519MLKEM768, or when ssl_max_protocol_version is below TLSv1.3. The hybrid groups also
+      need OpenSSL 3.5 or newer in the image.
+    pqc-on-k8s.dev/rule-id: PQC009
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["postgresql.cnpg.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["clusters"]
+  variables:
+    - name: params
+      expression: >-
+        object.spec.?postgresql.?parameters.orValue({})
+  validations:
+    - expression: >-
+        !variables.params[?'ssl_max_protocol_version'].orValue('').trim().matches(r'(?i)^TLSv1(\.[012])?$')
+      message: "ssl_max_protocol_version below TLSv1.3 rules out the hybrid key exchange. Remove it, or set it to TLSv1.3."
+    - expression: >-
+        variables.params[?'ssl_groups'].orValue(variables.params[?'ssl_ecdh_curve'].orValue('')).upperAscii().contains('MLKEM')
+      message: "PostgreSQL offers no hybrid post-quantum group: X25519:prime256v1 by default in PostgreSQL 18. With PostgreSQL 18 and OpenSSL 3.5 or newer in the image, set spec.postgresql.parameters.ssl_groups to X25519MLKEM768:X25519:prime256v1."

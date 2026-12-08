@@ -1,0 +1,13 @@
+# CloudNativePG Cluster with PostgreSQL's default groups, X25519:prime256v1
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: db-default-groups
+  namespace: pqc-test
+spec:
+  instances: 3
+  imageName: ghcr.io/cloudnative-pg/postgresql:18
+  storage: {size: 10Gi}
+  postgresql:
+    parameters:
+      max_connections: "200"
