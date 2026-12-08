@@ -10,13 +10,23 @@ import (
 	"encoding/base64"
 	"encoding/pem"
 	"fmt"
+	"math/big"
 	"strings"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 )
 
-// platformRegistry covers the cluster itself: the CAs that the API server
-// trusts for webhooks and aggregated APIs.
+// GroupPQC and KindIssuerKeys name the object that carries the service
+// account issuer's public keys, read from /openid/v1/jwks. The API server
+// does not serve it as a resource; the cluster source and the file loader
+// create it.
+const (
+	GroupPQC       = "pqc-on-k8s.dev"
+	KindIssuerKeys = "ServiceAccountIssuerKeys"
+)
+
+// platformRegistry covers the cluster itself: the service account issuer,
+// and the CAs that the API server trusts for webhooks and aggregated APIs.
 func platformRegistry() []KindSpec {
 	const k8s = "Kubernetes"
 	return []KindSpec{
@@ -24,6 +34,7 @@ func platformRegistry() []KindSpec {
 		{Group: "admissionregistration.k8s.io", Kind: "MutatingWebhookConfiguration", Controller: k8s, Checks: webhookChecks},
 		{Group: "apiregistration.k8s.io", Kind: "APIService", Controller: k8s, Checks: apiServiceChecks},
 		{Group: "apiextensions.k8s.io", Kind: "CustomResourceDefinition", Controller: k8s, Select: hasConversionWebhook, Checks: crdChecks},
+		{Group: GroupPQC, Kind: KindIssuerKeys, Controller: k8s, Checks: issuerKeyChecks},
 	}
 }
 
@@ -161,4 +172,61 @@ func hasConversionWebhook(o *unstructured.Unstructured) bool {
 func crdChecks(o *unstructured.Unstructured, p Profile) []Issue {
 	cb, _, _ := unstructured.NestedString(o.Object, "spec", "conversion", "webhook", "clientConfig", "caBundle")
 	return caBundleIssues(cb, "spec.conversion.webhook.clientConfig.caBundle", p, map[string]bool{})
+}
+
+// --- Service account issuer ----------------------------------------------------
+
+// jwkKey describes a JSON Web Key (RFC 7517, RFC 7518).
+func jwkKey(m map[string]interface{}) (Key, bool) {
+	kty, _ := m["kty"].(string)
+	crv, _ := m["crv"].(string)
+	switch kty {
+	case "RSA":
+		n, _ := m["n"].(string)
+		b, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(n, "="))
+		if err != nil || len(b) == 0 {
+			return Key{}, false
+		}
+		return Key{Algorithm: AlgRSA, Size: new(big.Int).SetBytes(b).BitLen()}, true
+	case "EC":
+		switch crv {
+		case "P-256":
+			return Key{Algorithm: AlgECDSA, Size: 256}, true
+		case "P-384":
+			return Key{Algorithm: AlgECDSA, Size: 384}, true
+		case "P-521":
+			return Key{Algorithm: AlgECDSA, Size: 521}, true
+		}
+	case "OKP":
+		if crv == "Ed25519" {
+			return Key{Algorithm: AlgEd25519}, true
+		}
+	}
+	return Key{}, false
+}
+
+func issuerKeyChecks(o *unstructured.Unstructured, p Profile) []Issue {
+	keys, _, _ := unstructured.NestedSlice(o.Object, "keys")
+	var out []Issue
+	for i, raw := range keys {
+		m := asMap(raw)
+		k, ok := jwkKey(m)
+		if !ok {
+			continue
+		}
+		v := EvaluateKey(k, p)
+		if v.OK {
+			continue
+		}
+		kid, _ := m["kid"].(string)
+		out = append(out, Issue{
+			Rule:     RuleClusterKey,
+			Severity: SeverityError,
+			Message:  fmt.Sprintf("keys[%d] (kid %s): the service account issuer publishes this key to verify service account tokens: %s", i, kid, v.Reason),
+			Fix: "replace the API server's --service-account-signing-key-file with an ECDSA P-384 key. --service-account-key-file accepts several keys, " +
+				"so the old public key can keep verifying existing tokens during the switch. kubeadm creates this key with its encryptionAlgorithm " +
+				"and keeps an existing one. On a managed cluster the provider owns the key",
+		})
+	}
+	return out
 }

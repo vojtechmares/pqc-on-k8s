@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"strings"
 	"testing"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -55,9 +57,14 @@ func newTestCluster(t *testing.T, disc stubDiscovery, objs ...runtime.Object) *C
 		{Group: "", Version: "v1", Resource: "pods"}:                              "PodList",
 	}
 	return &Cluster{
-		dyn:  dynamicfake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(), listKinds, objs...),
-		disc: disc,
+		dyn:     dynamicfake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(), listKinds, objs...),
+		disc:    disc,
+		getPath: notServed,
 	}
+}
+
+func notServed(_ context.Context, path string) ([]byte, error) {
+	return nil, apierrors.NewNotFound(schema.GroupResource{}, path)
 }
 
 func served() []*metav1.APIResourceList {
@@ -289,5 +296,51 @@ func TestListIncludesClusterScopedKindsWhenNamespaceIsSet(t *testing.T) {
 	}
 	if kinds["Pomerium"] != 1 || kinds["Certificate"] != 1 || len(got) != 2 {
 		t.Fatalf("want the cluster scoped Pomerium and only the prod Certificate, got %v", kinds)
+	}
+}
+
+func TestListReadsTheIssuerKeys(t *testing.T) {
+	c := newTestCluster(t, stubDiscovery{lists: served()})
+	c.getPath = func(_ context.Context, path string) ([]byte, error) {
+		if path != IssuerKeysPath {
+			t.Errorf("unexpected path %s", path)
+		}
+		return []byte(`{"keys":[{"use":"sig","kty":"EC","kid":"a","alg":"ES256","crv":"P-256","x":"AA","y":"AA"}]}`), nil
+	}
+	got, notes, err := c.List(context.Background(), "", check.Registry())
+	if err != nil || len(notes) != 0 {
+		t.Fatalf("err=%v notes=%+v", err, notes)
+	}
+	if len(got) != 1 || got[0].GetKind() != check.KindIssuerKeys || got[0].GetAPIVersion() != check.GroupPQC+"/v1" {
+		t.Fatalf("want one %s object, got %+v", check.KindIssuerKeys, got)
+	}
+}
+
+func TestListNotesForbiddenIssuerKeys(t *testing.T) {
+	c := newTestCluster(t, stubDiscovery{lists: served()})
+	c.getPath = func(_ context.Context, path string) ([]byte, error) {
+		return nil, apierrors.NewForbidden(schema.GroupResource{}, path, errors.New("no access"))
+	}
+	got, notes, err := c.List(context.Background(), "", check.Registry())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 0 || len(notes) != 1 || notes[0].Kind != check.GroupPQC+"/"+check.KindIssuerKeys {
+		t.Fatalf("want a note and no object, got objects=%d notes=%+v", len(got), notes)
+	}
+}
+
+func TestLoadFilesReadsAKeySet(t *testing.T) {
+	f, err := LoadFiles([]string{"-"}, strings.NewReader(`{"keys":[{"kty":"RSA","kid":"a","n":"AQAB","e":"AQAB"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Objects) != 1 || f.Objects[0].GetKind() != check.KindIssuerKeys {
+		t.Fatalf("want one %s object, got %+v", check.KindIssuerKeys, f.Objects)
+	}
+	// A document without a kind that is not a key set is still skipped.
+	f, err = LoadFiles([]string{"-"}, strings.NewReader(`{"keys":["a"]}`))
+	if err != nil || len(f.Objects) != 0 {
+		t.Fatalf("want nothing loaded, got %v %+v", err, f.Objects)
 	}
 }

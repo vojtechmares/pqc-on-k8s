@@ -100,6 +100,10 @@ func (f *Files) decode(r io.Reader, name string) error {
 			continue
 		}
 		if obj.GetKind() == "" {
+			// A JSON Web Key Set, such as a saved copy of /openid/v1/jwks.
+			if keys := issuerKeys(raw); keys != nil {
+				f.add(keys)
+			}
 			continue
 		}
 		f.add(obj)

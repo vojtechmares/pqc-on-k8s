@@ -108,3 +108,22 @@ spec:
 		t.Fatalf("strict: want PQC012 for the APIService and the CRD, got %+v", res.Findings)
 	}
 }
+
+// --- Service account issuer ----------------------------------------------------
+
+func TestIssuerKeysFromAJWKSFile(t *testing.T) {
+	rsa2048 := rsaKey(t, 2048).Public().(*rsa.PublicKey)
+	n := base64.RawURLEncoding.EncodeToString(rsa2048.N.Bytes())
+	jwks := `{"keys":[
+  {"use":"sig","kty":"RSA","kid":"old","alg":"RS256","n":"` + n + `","e":"AQAB"},
+  {"use":"sig","kty":"EC","kid":"new","alg":"ES384","crv":"P-384","x":"AA","y":"AA"}
+]}`
+	res := run(t, check.ProfileBaseline, jwks)
+	got := findRule(res.Findings, check.RuleClusterKey)
+	if res.Scanned != 1 || len(got) != 1 || !strings.Contains(got[0].Message, "kid old") {
+		t.Fatalf("want one PQC012 for the RSA 2048 key only, got scanned=%d %+v", res.Scanned, res.Findings)
+	}
+	if got[0].Kind != check.KindIssuerKeys {
+		t.Errorf("want the finding on %s, got %s", check.KindIssuerKeys, got[0].Kind)
+	}
+}

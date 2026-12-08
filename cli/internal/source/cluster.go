@@ -29,6 +29,8 @@ const listPageSize = 500
 type Cluster struct {
 	dyn  dynamic.Interface
 	disc discovery.DiscoveryInterface
+	// getPath reads a non-resource path of the API server.
+	getPath func(ctx context.Context, path string) ([]byte, error)
 	// Host is the API server address, for display only.
 	Host string
 }
@@ -55,7 +57,10 @@ func NewCluster(kubeconfig, kubeContext string) (*Cluster, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Cluster{dyn: dyn, disc: disc, Host: cfg.Host}, nil
+	getPath := func(ctx context.Context, path string) ([]byte, error) {
+		return disc.RESTClient().Get().AbsPath(path).DoRaw(ctx)
+	}
+	return &Cluster{dyn: dyn, disc: disc, getPath: getPath, Host: cfg.Host}, nil
 }
 
 // Note is a non-fatal remark about a kind that could not be scanned.
@@ -102,6 +107,19 @@ func (c *Cluster) List(ctx context.Context, namespace string, specs []check.Kind
 		notes []Note
 	)
 	for _, spec := range specs {
+		if spec.Group == check.GroupPQC && spec.Kind == check.KindIssuerKeys {
+			keys, ierr := c.fetchIssuerKeys(ctx)
+			switch {
+			case apierrors.IsNotFound(ierr):
+				// The API server does not publish the key set, like a kind
+				// the cluster does not serve.
+			case ierr != nil:
+				notes = append(notes, Note{Kind: spec.Group + "/" + spec.Kind, Reason: ierr.Error()})
+			default:
+				out = append(out, keys)
+			}
+			continue
+		}
 		s, ok := index[spec.Group+"/"+spec.Kind]
 		if !ok {
 			continue
