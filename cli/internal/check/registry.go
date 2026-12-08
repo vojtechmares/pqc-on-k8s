@@ -103,7 +103,7 @@ func Registry() []KindSpec {
 	return append([]KindSpec{
 		{Group: GroupCertManager, Kind: "Certificate", Controller: "cert-manager"},
 
-		{Group: GroupNetworking, Kind: "Ingress", Controller: "Ingress API", Behaviour: BehaviourShim, TLSRefs: ingressRefs},
+		{Group: GroupNetworking, Kind: "Ingress", Controller: "Ingress API", Behaviour: BehaviourShim, TLSRefs: ingressRefs, Checks: ingressChecks},
 		{Group: GroupGatewayAPI, Kind: "Gateway", Controller: "Gateway API", Behaviour: BehaviourShim, TLSRefs: listenerRefs},
 		{Group: GroupGatewayAPI, Kind: "ListenerSet", Controller: "Gateway API", Behaviour: BehaviourShim, TLSRefs: listenerRefs},
 		{Group: "gateway.networking.x-k8s.io", Kind: "XListenerSet", Controller: "Gateway API", Behaviour: BehaviourShim, TLSRefs: listenerRefs},
@@ -134,7 +134,7 @@ func Registry() []KindSpec {
 		{Group: "cis.f5.com", Kind: "TLSProfile", Controller: "F5 BIG-IP Container Ingress Services", Behaviour: BehaviourIgnored, TLSRefs: f5TLSProfileRefs},
 		{Group: "ako.vmware.com", Kind: "HostRule", Controller: "VMware Avi Kubernetes Operator", Behaviour: BehaviourIgnored, TLSRefs: aviHostRuleRefs},
 		{Group: "zalando.org", Kind: "RouteGroup", Controller: "Skipper", Behaviour: BehaviourIgnored, TLSRefs: ingressRefs},
-	}, slices.Concat(meshRegistry(), platformRegistry())...)
+	}, slices.Concat(meshRegistry(), platformRegistry(), servicesRegistry())...)
 }
 
 var byGroupKind = sync.OnceValue(func() map[string]KindSpec {
