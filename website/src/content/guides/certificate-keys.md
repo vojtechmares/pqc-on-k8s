@@ -3,7 +3,6 @@ title: Certificate key choices with cert-manager
 description: What cert-manager does when privateKey is not set, which keys the baseline and strict profiles accept, and how to fix Certificates, Ingresses and Gateways.
 section: Hardening
 order: 3
-accent: green
 ---
 
 ## The silent default

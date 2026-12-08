@@ -3,7 +3,6 @@ title: Kyverno policies
 description: Kyverno policies that flag weak cert-manager keys on Certificates, Ingresses and Gateways, with a strict ECDSA P-384 profile and checks for annotations that cert-manager ignores.
 section: Tools
 order: 6
-accent: green
 ---
 
 ## What you get

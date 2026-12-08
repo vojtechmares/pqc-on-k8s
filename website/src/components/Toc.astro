@@ -1,0 +1,24 @@
+---
+// "On this page": the level 2 headings of a guide. Level 3 is left out on purpose, the list stays
+// short enough to fit on screen next to the text, so it can stay in place without its own scrollbar.
+// The numbers match the decorative chapter numbers above each heading, and are decorative here too.
+import * as ui from '../styles/ui.mjs';
+
+interface Props {
+  headings: { depth: number; slug: string; text: string }[];
+}
+const items = Astro.props.headings.filter((h) => h.depth === 2);
+---
+{items.length > 1 && (
+  <nav aria-label="On this page" class="mb-10 border-b border-ink pb-6 text-small/[1.4] lg:sticky lg:top-6 lg:mb-0 lg:border-b-0 lg:pb-0 print:hidden">
+    <p aria-hidden="true" class={ui.label}>On this page</p>
+    <ol>
+      {items.map((h, i) => (
+        <li class="mb-[0.65rem] grid grid-cols-[2.25rem_minmax(0,1fr)]">
+          <span aria-hidden="true" class="font-display font-bold tabular-nums">{String(i + 1).padStart(2, '0')}</span>
+          <a href={`#${h.slug}`} class="no-underline hover:text-ink hover:underline">{h.text}</a>
+        </li>
+      ))}
+    </ol>
+  </nav>
+)}

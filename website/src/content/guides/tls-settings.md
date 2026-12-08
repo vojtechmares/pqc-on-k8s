@@ -3,7 +3,6 @@ title: TLS versions and cipher suites per controller
 description: Recommended TLS versions, cipher suites and curves, with the settings for Traefik, Istio, Contour, Kong, Envoy Gateway and ingress-nginx.
 section: Hardening
 order: 4
-accent: blue
 ---
 
 ## What to aim for

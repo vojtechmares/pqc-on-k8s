@@ -3,7 +3,6 @@ title: Hybrid post-quantum key exchange on your ingress
 description: Enable X25519MLKEM768 on Kubernetes ingress controllers and Gateway API implementations, verify it, and see which controllers document support.
 section: Hardening
 order: 2
-accent: lilac
 ---
 
 ## What to enable

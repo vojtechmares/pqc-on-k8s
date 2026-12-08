@@ -3,7 +3,6 @@ title: Migration overview for Kubernetes
 description: What the December 2026 statements say, what they do not say, and a practical order of work for a Kubernetes platform team.
 section: Context
 order: 1
-accent: yellow
 ---
 
 ## What the sources say

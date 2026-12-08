@@ -1,10 +1,13 @@
 ---
-// A small, clearly labelled ad for the author's freelance work.
+// A small, clearly labelled ad for the author's freelance work, as two cells of the footer grid: the
+// label in the label column, the ad beside it. Plain elements, not an aside: a complementary
+// landmark inside the footer landmark is flagged by accessibility checkers.
+import * as ui from '../styles/ui.mjs';
 ---
-<aside class="ad" aria-label="About the author">
-  <span class="label">Ad</span>
-  <p>
-    <strong>Vojtech Mares</strong>, freelance SRE/platform engineer/devops guru
+<p class:list={[ui.mono, 'text-smoke print:text-ink']}>Ad</p>
+<div class="flex max-w-[40rem] flex-wrap items-baseline gap-x-4 gap-y-1 text-body/normal">
+  <p class="flex-initial">
+    <strong class="font-bold">Vojtech Mares</strong>, freelance SRE/platform engineer/devops guru
   </p>
-  <a class="btn" href="https://www.mares.cz" rel="noopener">mares.cz</a>
-</aside>
+  <a href="https://www.mares.cz" rel="noopener" class={ui.footLink}>mares.cz</a>
+</div>

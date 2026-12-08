@@ -1,132 +1,192 @@
 ---
 import Base from '../layouts/Base.astro';
+import Section from '../components/Section.astro';
+import Arrow from '../components/Arrow.astro';
+import * as ui from '../styles/ui.mjs';
+
+// Ruled rows: a label and a title on the left, the text on the right. Below 72rem the left part goes on top.
+const item = 'relative grid grid-cols-1 gap-x-6 border-t-2 border-ink pt-4.5 pb-9 *:min-w-0 xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]';
+const itemSide = 'mb-3 xl:mb-0';
+// A row that is one link: the title link covers the whole row, and the row shows the focus ring.
+const linkItem = `${item} group focus-within:outline-3 focus-within:outline-offset-4 focus-within:outline-accent`;
+const linkItemTitle = 'decoration-2 group-hover:text-accent after:absolute after:inset-0 focus-visible:outline-none';
+const para = 'mb-[1.15rem] max-w-measure';
+const quote = 'mb-4 max-w-[34rem] text-pull';
+const source = 'text-small text-muted';
+
+// Three facts from the statements quoted under Why now, with a big number each.
+const facts = [
+  { num: '2026', text: 'On 2 December, CISA, NSA and ONCD called on industry and government to work together to upgrade quickly.' },
+  { num: '2027', text: 'Anthropic and OpenAI bring the migration of their own systems forward to the first half of the year.' },
+  { num: '9', text: 'companies, from Amazon to Oracle, back the call to move to the NIST post-quantum standards.' },
+];
 ---
 <Base
   title="PQC on Kubernetes"
   description="Kyverno policies, a standalone CLI and practical guides to find weak TLS keys in Kubernetes and move ingress to hybrid post-quantum key exchange."
 >
-  <section class="hero">
-    <div class="wrap">
-      <span class="sticker">First iteration</span>
-      <h1>Post-quantum readiness for <mark>Kubernetes TLS</mark></h1>
-      <p class="lead">
-        Find weak certificate keys in your cluster, stop new ones from being created, and move your
-        ingress to hybrid post-quantum key exchange. Kyverno policies, a standalone Go CLI and
-        copy-paste guides for the common ingress controllers and conformant Gateway API implementations.
-      </p>
-      <div class="btns">
-        <a class="btn" href="/guides/">Read the guides</a>
-        <a class="btn alt" href="/guides/cli/">Get the CLI</a>
+  {/* Hero: a very large title with its last words in red, then a strip of three ruled columns:
+      a label, the lead with the actions, and three facts. Two columns from 64rem, three from 72rem. */}
+  <section class="pt-[clamp(2.5rem,6vw,4.5rem)] pb-[clamp(4rem,8vw,7.5rem)]">
+    <div class={ui.wrap}>
+      <p class={ui.kicker}>Kyverno policies · pqc-check CLI · Guides</p>
+      <h1 class="font-display text-hero font-extrabold tracking-display text-balance wrap-break-word">
+        Post-quantum readiness for <mark class="block bg-transparent text-accent">Kubernetes TLS</mark>
+      </h1>
+      <div class="mt-[clamp(2.5rem,5vw,4rem)] grid grid-cols-1 gap-x-6 gap-y-10 lg:grid-cols-page xl:grid-cols-[var(--spacing-col)_minmax(0,1.25fr)_minmax(0,1fr)]">
+        <div class="border-t-2 border-ink pt-4">
+          <p class:list={[ui.mono, 'mb-2 text-ink']}>First iteration</p>
+          <p class="max-w-[24rem] text-small/normal text-muted">
+            Check anything you rely on against the primary sources on the
+            <a href="/references/" class="text-ink">references</a> page.
+          </p>
+        </div>
+        <div class="min-w-0 border-t-2 border-ink pt-4">
+          <p class:list={[ui.lead, 'mb-8']}>
+            Find weak certificate keys in your cluster, stop new ones from being created, and move your
+            ingress to hybrid post-quantum key exchange. Kyverno policies, a standalone Go CLI and
+            copy-paste guides for the common ingress controllers and conformant Gateway API implementations.
+          </p>
+          <div class={ui.btns}>
+            <a class={ui.btn} href="/guides/">Read the guides<Arrow /></a>
+            <a class={ui.btnAlt} href="/guides/cli/">Get the CLI</a>
+          </div>
+        </div>
+        <dl class="grid grid-cols-1 gap-x-6 border-t-2 border-ink md:grid-cols-3 lg:col-start-2 xl:col-start-3 xl:row-start-1 xl:grid-cols-1">
+          {facts.map((f) => (
+            <div class="border-b border-ink pt-4 pb-4">
+              <dt class="font-display text-fact font-bold tracking-display tabular-nums">{f.num}</dt>
+              <dd class="mt-3 text-ui/normal">{f.text}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </div>
   </section>
 
-  <section class="wrap" aria-labelledby="why">
-    <h2 id="why">Why now</h2>
-    <p>
-      In December 2026 the US government, and the AI labs that worked with it, said publicly that
-      the migration to post-quantum cryptography needs to speed up. This is what the primary
-      sources actually say.
-    </p>
-    <div class="grid">
-      <article class="card yellow">
-        <span class="tag">CISA, NSA, ONCD</span>
-        <h3>Joint statement, 2 December 2026</h3>
-        <blockquote class="quote">
-          “Our current assessment, in consultation with these technology companies, is that recent SI
-          advances do not present an immediate and widespread threat to that cryptography. However,
-          with the rapid evolution of SI and the tremendous capabilities being developed, it is
-          incumbent upon industry and the government to work together to expeditiously upgrade our
-          digital infrastructure and cybersecurity capabilities.”
-        </blockquote>
-        <p class="source">
-          <a href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities">cisa.gov</a>
-        </p>
-      </article>
-      <article class="card pink">
-        <span class="tag">Anthropic and OpenAI</span>
-        <h3>Joint statement on recent advances</h3>
-        <blockquote class="quote">
-          “These findings do not affect NIST’s post-quantum standards and they aren’t an immediate
-          threat to the public.” … “Anthropic and OpenAI are aggressively bringing forward the
-          migration of our own systems from several years out to the first half of 2027, with
-          critical systems finishing migration earlier.”
-        </blockquote>
-        <p class="source">
-          <a href="https://www.anthropic.com/news/joint-statement-cryptography">anthropic.com</a> ·
-          <a href="https://openai.com/index/joint-statement-recent-advances-cryptography/">openai.com</a>
-        </p>
-      </article>
-      <article class="card blue">
-        <span class="tag">Nine companies</span>
-        <h3>Joint statement on the transition</h3>
-        <blockquote class="quote">
-          “We strongly support the guidance issued by the U.S. government urging organizations to move
-          to the algorithms in the National Institute of Standards and Technology (NIST)
-          Post-Quantum Cryptography (PQC) standards and to accelerate the migration as soon as
-          possible.” Signed by Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI and Oracle.
-        </blockquote>
-        <p class="source">
-          <a href="https://www.anthropic.com/news/joint-statement-post-quantum-cryptography">anthropic.com</a>
-        </p>
-      </article>
-    </div>
-    <p>
-      The CISA statement is short and does not contain a technical migration checklist. The
-      practical guidance is in the NIST standards and the NSA material it points to. See the
-      <a href="/references/">references</a>.
-    </p>
-  </section>
+  <div class={ui.wrap}>
+    <Section id="why" title="Why now" num={1} label="3 statements">
+      <p class:list={[ui.lead, 'mb-10']}>
+        In December 2026 the US government, and the AI labs that worked with it, said publicly that
+        the migration to post-quantum cryptography needs to speed up. This is what the primary
+        sources actually say.
+      </p>
+      <ul>
+        <li class={item}>
+          <div class={itemSide}>
+            <p class={ui.label}>CISA, NSA, ONCD</p>
+            <h3 class={ui.h3}>Joint statement, 2 December 2026</h3>
+          </div>
+          <div>
+            <blockquote class={quote}>
+              “Our current assessment, in consultation with these technology companies, is that recent SI
+              advances do not present an immediate and widespread threat to that cryptography. However,
+              with the rapid evolution of SI and the tremendous capabilities being developed, it is
+              incumbent upon industry and the government to work together to expeditiously upgrade our
+              digital infrastructure and cybersecurity capabilities.”
+            </blockquote>
+            <p class={source}>
+              <a class="text-ink" href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities">cisa.gov</a>
+            </p>
+          </div>
+        </li>
+        <li class={item}>
+          <div class={itemSide}>
+            <p class={ui.label}>Anthropic and OpenAI</p>
+            <h3 class={ui.h3}>Joint statement on recent advances</h3>
+          </div>
+          <div>
+            <blockquote class={quote}>
+              “These findings do not affect NIST’s post-quantum standards and they aren’t an immediate
+              threat to the public.” … “Anthropic and OpenAI are aggressively bringing forward the
+              migration of our own systems from several years out to the first half of 2027, with
+              critical systems finishing migration earlier.”
+            </blockquote>
+            <p class={source}>
+              <a class="text-ink" href="https://www.anthropic.com/news/joint-statement-cryptography">anthropic.com</a> ·
+              <a class="text-ink" href="https://openai.com/index/joint-statement-recent-advances-cryptography/">openai.com</a>
+            </p>
+          </div>
+        </li>
+        <li class={item}>
+          <div class={itemSide}>
+            <p class={ui.label}>Nine companies</p>
+            <h3 class={ui.h3}>Joint statement on the transition</h3>
+          </div>
+          <div>
+            <blockquote class={quote}>
+              “We strongly support the guidance issued by the U.S. government urging organizations to move
+              to the algorithms in the National Institute of Standards and Technology (NIST)
+              Post-Quantum Cryptography (PQC) standards and to accelerate the migration as soon as
+              possible.” Signed by Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI and Oracle.
+            </blockquote>
+            <p class={source}>
+              <a class="text-ink" href="https://www.anthropic.com/news/joint-statement-post-quantum-cryptography">anthropic.com</a>
+            </p>
+          </div>
+        </li>
+      </ul>
+      <p class={para}>
+        The CISA statement is short and does not contain a technical migration checklist. The
+        practical guidance is in the NIST standards and the NSA material it points to. See the
+        <a href="/references/">references</a>.
+      </p>
+    </Section>
 
-  <section class="wrap" aria-labelledby="tools">
-    <h2 id="tools">What is in here</h2>
-    <div class="grid">
-      <a class="card green" href="/guides/kyverno-policies/">
-        <span class="tag">policy/</span>
-        <h3>Kyverno policies</h3>
-        <p>
-          Flag cert-manager Certificates with RSA keys of 2048 bits or less, including the silent
-          default. An opt-in strict profile allows only ECDSA P-384. Annotation policies cover
-          Ingress, Gateway, HTTPRoute and the custom resources of the common ingress controllers.
-        </p>
-      </a>
-      <a class="card orange" href="/guides/cli/">
-        <span class="tag">cli/</span>
-        <h3>pqc-check, a standalone CLI</h3>
-        <p>
-          The same rules as a single Go binary for clusters without Kyverno. It reads the cluster
-          or manifest files, follows TLS Secret references from controller CRDs back to their
-          Certificates, and can inspect the real certificates.
-        </p>
-      </a>
-      <a class="card lilac" href="/guides/hybrid-key-exchange/">
-        <span class="tag">guides</span>
-        <h3>Key exchange and ciphers</h3>
-        <p>
-          Hybrid X25519MLKEM768 for your ingress, which is the post-quantum step you can take
-          today, plus TLS versions, cipher suites and per-controller settings.
-        </p>
-      </a>
-    </div>
-  </section>
+    <Section id="tools" title="What is in here" num={2} label="3 parts">
+      <ul>
+        <li class={linkItem}>
+          <div class={itemSide}>
+            <p class={ui.label}>policy/</p>
+            <h3 class={ui.h3}><a class={linkItemTitle} href="/guides/kyverno-policies/">Kyverno policies</a></h3>
+          </div>
+          <p class="max-w-measure">
+            Flag cert-manager Certificates with RSA keys of 2048 bits or less, including the silent
+            default. An opt-in strict profile allows only ECDSA P-384. Annotation policies cover
+            Ingress, Gateway, HTTPRoute and the custom resources of the common ingress controllers.
+          </p>
+        </li>
+        <li class={linkItem}>
+          <div class={itemSide}>
+            <p class={ui.label}>cli/</p>
+            <h3 class={ui.h3}><a class={linkItemTitle} href="/guides/cli/">pqc-check, a standalone CLI</a></h3>
+          </div>
+          <p class="max-w-measure">
+            The same rules as a single Go binary for clusters without Kyverno. It reads the cluster
+            or manifest files, follows TLS Secret references from controller CRDs back to their
+            Certificates, and can inspect the real certificates.
+          </p>
+        </li>
+        <li class={linkItem}>
+          <div class={itemSide}>
+            <p class={ui.label}>guides</p>
+            <h3 class={ui.h3}><a class={linkItemTitle} href="/guides/hybrid-key-exchange/">Key exchange and ciphers</a></h3>
+          </div>
+          <p class="max-w-measure">
+            Hybrid X25519MLKEM768 for your ingress, which is the post-quantum step you can take
+            today, plus TLS versions, cipher suites and per-controller settings.
+          </p>
+        </li>
+      </ul>
+    </Section>
 
-  <section class="wrap" aria-labelledby="quick">
-    <h2 id="quick">Quick start</h2>
-    <p>From a checkout of this repository. Scan manifests without touching a cluster:</p>
-    <pre><code>cd cli &amp;&amp; go build -o ../bin/pqc-check .
+    <Section id="quick" title="Quick start" num={3} label="3 steps">
+      <p class={para}>From a checkout of this repository. Scan manifests without touching a cluster:</p>
+      <pre class={ui.pre}><code>cd cli &amp;&amp; go build -o ../bin/pqc-check .
 ../bin/pqc-check -f ../policy/tests/fixtures</code></pre>
-    <p>Scan the cluster in your current kubeconfig context, read-only:</p>
-    <pre><code>bin/pqc-check --inspect-secrets</code></pre>
-    <p>Install the Kyverno policies in audit mode (Kyverno 1.20 or newer):</p>
-    <pre><code>kubectl apply -k policy/kyverno</code></pre>
+      <p class={para}>Scan the cluster in your current kubeconfig context, read-only:</p>
+      <pre class={ui.pre}><code>bin/pqc-check --inspect-secrets</code></pre>
+      <p class={para}>Install the Kyverno policies in audit mode (Kyverno 1.20 or newer):</p>
+      <pre class={ui.pre}><code>kubectl apply -k policy/kyverno</code></pre>
 
-    <div class="note">
-      <strong>What this does not do.</strong>
-      The key rules check the <em>classical</em> key choices in your certificates. ECDSA P-384 and
-      RSA 4096 are not post-quantum algorithms. cert-manager can only issue RSA, ECDSA and Ed25519
-      keys, and the public statements do not say which algorithms are affected. The post-quantum
-      step you can take today is hybrid key exchange at your ingress. Start with the
-      <a href="/guides/hybrid-key-exchange/">key exchange guide</a>.
-    </div>
-  </section>
+      <div class:list={[ui.note, 'mt-12']}>
+        <strong class={ui.noteTitle}>What this does not do.</strong>
+        The key rules check the <em>classical</em> key choices in your certificates. ECDSA P-384 and
+        RSA 4096 are not post-quantum algorithms. cert-manager can only issue RSA, ECDSA and Ed25519
+        keys, and the public statements do not say which algorithms are affected. The post-quantum
+        step you can take today is hybrid key exchange at your ingress. Start with the
+        <a href="/guides/hybrid-key-exchange/">key exchange guide</a>.
+      </div>
+    </Section>
+  </div>
 </Base>

@@ -1,6 +1,8 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import Toc from '../../components/Toc.astro';
+import * as ui from '../../styles/ui.mjs';
 
 export async function getStaticPaths() {
   const guides = await getCollection('guides');
@@ -8,14 +10,21 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 ---
 <Base title={entry.data.title} description={entry.data.description}>
-  <div class="wrap page">
-    <p class="crumbs"><a href="/guides/">Guides</a> / {entry.data.section}</p>
-    <article class="prose">
-      <h1>{entry.data.title}</h1>
-      <Content />
-    </article>
-  </div>
+  <article class:list={[ui.wrap, ui.page]}>
+    <header class={ui.pageHead}>
+      <p class={ui.kicker}><a href="/guides/">Guides</a> / {entry.data.section}</p>
+      <h1 class:list={[ui.h1, 'lg:max-w-[14em]']}>{entry.data.title}</h1>
+      <p class:list={[ui.lead, 'mt-8']}>{entry.data.description}</p>
+    </header>
+    {/* The chapter counter numbers the h2 headings; the classes on the guide's own elements come from plugins/rehype-prose-classes.mjs. */}
+    <div class:list={[ui.pageGrid, 'items-start border-t-2 border-ink pt-7 [counter-reset:chap]']}>
+      <Toc headings={headings} />
+      <div class="min-w-0 lg:col-start-2">
+        <Content />
+      </div>
+    </div>
+  </article>
 </Base>

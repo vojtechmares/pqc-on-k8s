@@ -1,5 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
+import Section from '../components/Section.astro';
+import * as ui from '../styles/ui.mjs';
 
 type Ref = { title: string; url: string; note: string };
 const groups: { heading: string; refs: Ref[] }[] = [
@@ -116,32 +118,34 @@ const groups: { heading: string; refs: Ref[] }[] = [
   title="References"
   description="Primary sources used by this site: the CISA, NSA and ONCD joint statement, the Anthropic and OpenAI statements, NIST standards, cert-manager, Kyverno and ingress controller documentation."
 >
-  <div class="wrap page">
-    <h1>References</h1>
-    <p class="lead">
-      Primary sources only. Where a source could not be read or does not say what you might expect,
-      the note says so.
-    </p>
-    <div class="note">
-      <strong>About the CISA statement.</strong>
+  <div class:list={[ui.wrap, ui.page]}>
+    <header class={ui.pageHead}>
+      <h1 class={ui.h1}>References</h1>
+      <p class:list={[ui.lead, 'mt-8']}>
+        Primary sources only. Where a source could not be read or does not say what you might expect,
+        the note says so.
+      </p>
+    </header>
+    <div class:list={[ui.note, 'mb-[clamp(3rem,6vw,5rem)]']}>
+      <strong class={ui.noteTitle}>About the CISA statement.</strong>
       It is a short policy statement and the migration details you may expect from CISA guidance are
       not in it. It states that recent advances "do not present an immediate and widespread threat",
       calls for industry and government to "expeditiously upgrade" digital infrastructure, and refers
       to Executive Order 14412. The technical guidance on this site comes from the NIST standards and
       from vendor documentation.
     </div>
-    {groups.map((g) => (
-      <section>
-        <h2>{g.heading}</h2>
-        <ul class="prose">
+    {groups.map((g, i) => (
+      <Section id={'g-' + g.heading.toLowerCase().replace(/[^a-z0-9]+/g, '-')} title={g.heading} num={i + 1} label={`${g.refs.length} ${g.refs.length === 1 ? 'source' : 'sources'}`}>
+        {/* Ruled rows, one source each. */}
+        <ul class="grid max-w-3xl grid-cols-1">
           {g.refs.map((r) => (
-            <li>
-              <a href={r.url} rel="noopener">{r.title}</a>
-              <br /><span class="meta">{r.note}</span>
+            <li class="border-t border-ink pt-4 pb-5 first:border-t-0 first:pt-0">
+              <a href={r.url} rel="noopener" class="font-semibold wrap-anywhere">{r.title}</a>
+              <span class="mt-[0.15rem] block text-small/[1.55] text-muted">{r.note}</span>
             </li>
           ))}
         </ul>
-      </section>
+      </Section>
     ))}
   </div>
 </Base>

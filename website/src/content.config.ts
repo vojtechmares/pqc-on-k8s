@@ -11,8 +11,6 @@ const guides = defineCollection({
     section: z.enum(['Context', 'Hardening', 'Tools']),
     // Sort order inside the whole list.
     order: z.number(),
-    // Accent color of the guide card.
-    accent: z.enum(['yellow', 'pink', 'blue', 'green', 'orange', 'lilac']).default('yellow'),
   }),
 });
 

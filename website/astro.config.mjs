@@ -1,6 +1,10 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import tailwindcss from '@tailwindcss/vite';
+import { unified } from '@astrojs/markdown-remark';
+import rehypeTableRegions from './plugins/rehype-table-regions.mjs';
+import rehypeProseClasses from './plugins/rehype-prose-classes.mjs';
 
 // The site is fully static. It is served by Cloudflare Workers static assets
 // (see wrangler.jsonc), so no Astro adapter is needed.
@@ -12,8 +16,13 @@ export default defineConfig({
   // line in a template ("See the<a>references</a>"). Pages are small, keep it off.
   compressHTML: false,
   integrations: [sitemap()],
+  vite: { plugins: [tailwindcss()] },
   markdown: {
-    // A light code theme: this site is deliberately not dark or terminal styled.
-    shikiConfig: { theme: 'github-light', wrap: true },
+    // A light code theme, in its high contrast variant so every token color passes WCAG AA.
+    shikiConfig: { theme: 'github-light-high-contrast', wrap: true },
+    // Astro 7 renders Markdown with Satteri by default, which does not run rehype plugins.
+    // The table and class plugins are rehype plugins, so this site uses the remark/rehype processor.
+    // Order matters: the class plugin styles the table regions the first one adds.
+    processor: unified({ rehypePlugins: [rehypeTableRegions, rehypeProseClasses] }),
   },
 });

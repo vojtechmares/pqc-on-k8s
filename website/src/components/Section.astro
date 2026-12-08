@@ -1,0 +1,25 @@
+---
+// A numbered section on the two column grid: a 2px rule, the big numeral and a mono label in the
+// label column, and the heading and content beside it. The numeral and the label only repeat what
+// the section shows (its place and a count), so screen readers skip them.
+import * as ui from '../styles/ui.mjs';
+
+interface Props {
+  id: string;
+  title: string;
+  num: number;
+  /** A short count, such as "4 guides". */
+  label?: string;
+}
+const { id, title, num, label } = Astro.props;
+---
+<section aria-labelledby={id} class:list={[ui.pageGrid, 'gap-y-4 border-t-2 border-ink pt-7 pb-[clamp(4rem,8vw,8rem)] lg:gap-y-6']}>
+  <div aria-hidden="true" class="lg:col-start-1 lg:row-start-1 lg:row-end-3">
+    <span class:list={[ui.numeral, 'block']}>{String(num).padStart(2, '0')}</span>
+    {label && <span class:list={[ui.mono, 'mt-2 block text-ink lg:mt-4']}>{label}</span>}
+  </div>
+  <h2 id={id} class:list={[ui.h2, 'max-w-[18em] lg:col-start-2 lg:row-start-1']}>{title}</h2>
+  <div class="min-w-0 lg:col-start-2">
+    <slot />
+  </div>
+</section>

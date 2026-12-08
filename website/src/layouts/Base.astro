@@ -1,6 +1,8 @@
 ---
 import '../styles/global.css';
 import AuthorAd from '../components/AuthorAd.astro';
+import Arrow from '../components/Arrow.astro';
+import * as ui from '../styles/ui.mjs';
 
 interface Props {
   title: string;
@@ -16,9 +18,15 @@ const nav = [
   { href: '/guides/cli/', label: 'CLI' },
   { href: '/references/', label: 'References' },
 ];
+const footerNav = [
+  { href: '/guides/', label: 'Guides' },
+  { href: '/guides/kyverno-policies/', label: 'Kyverno policies' },
+  { href: '/guides/cli/', label: 'pqc-check CLI' },
+  { href: '/references/', label: 'References' },
+];
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" class="scheme-light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -30,44 +38,69 @@ const nav = [
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta name="theme-color" content="#fff6e0" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light" />
   </head>
-  <body>
-    <a class="skip" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="wrap">
-        <a class="logo" href="/">PQC on K8s</a>
-        <nav aria-label="Main">
-          <ul class="nav">
-            {nav.map((n) => (
-              <li><a href={n.href} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a></li>
-            ))}
+  <body class="flex min-h-screen flex-col bg-paper font-sans text-body text-ink antialiased selection:bg-ink selection:text-paper">
+    <a href="#main" class="absolute -top-16 left-2 z-10 bg-ink px-4 py-[0.6rem] text-paper hover:text-paper focus:top-2 print:hidden">Skip to content</a>
+
+    {/* Header: a red square and the name, the sections in mono capitals, and one red button. */}
+    <header id="top" class="border-b border-ink print:hidden">
+      <div class:list={[ui.wrap, 'flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3.5']}>
+        <a href="/" class="inline-flex min-h-11 items-center gap-3 font-display text-name/[1] font-bold tracking-snug no-underline before:size-5 before:flex-none before:bg-accent">PQC on K8s</a>
+        <nav aria-label="Main" class="max-md:basis-full">
+          <ul class="flex flex-wrap gap-x-6">
+            {nav.map((n) => {
+              const current = path === n.href;
+              return (
+                <li>
+                  <a
+                    href={n.href}
+                    aria-current={current ? 'page' : undefined}
+                    class:list={[
+                      'inline-flex min-h-11 items-center font-mono text-label/[1.2] tracking-label uppercase underline-offset-[0.5em] hover:text-ink hover:underline hover:decoration-2',
+                      current ? 'font-semibold decoration-accent decoration-2' : 'no-underline',
+                    ]}
+                  >{n.label}</a>
+                </li>
+              );
+            })}
           </ul>
         </nav>
+        <a href="/guides/" class={ui.btnSm}>Read the guides</a>
       </div>
     </header>
 
-    <main id="main">
+    <main id="main" class="flex-[1_0_auto]">
       <slot />
     </main>
 
-    <footer class="site-footer">
-      <div class="wrap">
-        <div class="cols">
+    {/* Footer: the one dark band, on the same two column grid, closed by a bar with the name. */}
+    <footer class="bg-ink pt-[clamp(3.5rem,7vw,6rem)] pb-10 text-paper print:bg-transparent print:text-ink">
+      <div class={ui.wrap}>
+        <div class:list={[ui.pageGrid, 'items-baseline gap-y-3 lg:gap-y-12']}>
           <AuthorAd />
-          <nav aria-label="Footer">
-            <ul>
-              <li><a href="/guides/">Guides</a></li>
-              <li><a href="/guides/kyverno-policies/">Kyverno policies</a></li>
-              <li><a href="/guides/cli/">pqc-check CLI</a></li>
-              <li><a href="/references/">References</a></li>
+          <nav aria-label="Footer" class="max-lg:mt-9 lg:col-start-2">
+            <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(10rem,100%),1fr))] gap-x-6 gap-y-5">
+              {footerNav.map((n) => (
+                <li class="border-t border-graphite pt-3">
+                  <a href={n.href} class:list={[ui.footLink, 'font-display text-name/[1.3] font-bold tracking-snug']}>{n.label}</a>
+                </li>
+              ))}
             </ul>
           </nav>
         </div>
-        <p class="fine">
-          First iteration. Check anything you rely on against the primary sources on the
-          <a href="/references/">references</a> page. Not affiliated with CISA, NSA, Anthropic or OpenAI.
-        </p>
+        <div class="mt-[clamp(3rem,6vw,5.5rem)] flex flex-wrap items-baseline justify-between gap-x-10 gap-y-4 border-t border-graphite pt-5 text-small/normal text-smoke print:text-ink">
+          <p class="flex max-w-[60rem] items-baseline gap-3">
+            <span aria-hidden="true" class="size-3.5 flex-none translate-y-[0.15rem] bg-accent"></span>
+            <span>
+              <strong class="font-semibold text-paper print:text-ink">PQC on K8s</strong> · First iteration. Check anything
+              you rely on against the primary sources on the <a href="/references/" class={ui.footLink}>references</a> page.
+              Not affiliated with CISA, NSA, Anthropic or OpenAI.
+            </span>
+          </p>
+          <a href="#top" class:list={[ui.footLink, 'inline-flex items-center gap-1.5 print:hidden']}>Back to top<Arrow dir="up" class="size-3.5 flex-none" /></a>
+        </div>
       </div>
     </footer>
   </body>
