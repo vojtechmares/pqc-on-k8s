@@ -14,10 +14,11 @@ const para = 'mb-[1.15rem] max-w-measure';
 const quote = 'mb-4 max-w-[34rem] text-pull';
 const source = 'text-small text-muted';
 
-// Three facts from the statements quoted under Why now, with a big number each.
+// Three facts from the statements quoted under Why now, with a big number each. `was` is shown
+// struck through after the number, as a visual cue only: screen readers skip it.
 const facts = [
   { num: '2026', text: 'On 2 December, CISA, NSA and ONCD called on industry and government to work together to upgrade quickly.' },
-  { num: '2027', text: 'Anthropic and OpenAI bring the migration of their own systems forward to the first half of the year.' },
+  { num: '2027', was: '2030', text: 'Anthropic and OpenAI bring the migration of their own systems forward to the first half of the year.' },
   { num: '9', text: 'companies, from Amazon to Oracle, back the call to move to the NIST post-quantum standards.' },
 ];
 ---
@@ -55,7 +56,10 @@ const facts = [
         <dl class="grid grid-cols-1 gap-x-6 border-t-2 border-ink md:grid-cols-3 lg:col-start-2 xl:col-start-3 xl:row-start-1 xl:grid-cols-1">
           {facts.map((f) => (
             <div class="border-b border-ink pt-4 pb-4">
-              <dt class="font-display text-fact font-bold tracking-display tabular-nums">{f.num}</dt>
+              <dt class="font-display text-fact font-bold tracking-display tabular-nums">
+                {f.num}
+                {f.was && <s aria-hidden="true" class="ml-2 text-[0.5em] text-muted decoration-accent decoration-[0.12em]">{f.was}</s>}
+              </dt>
               <dd class="mt-3 text-ui/normal">{f.text}</dd>
             </div>
           ))}
