@@ -1,0 +1,13 @@
+# build output
+/bin/
+website/dist/
+website/.astro/
+website/.wrangler/
+
+# dependencies
+node_modules/
+
+# local environment
+.env
+.dev.vars
+.DS_Store
