@@ -134,7 +134,7 @@ func Registry() []KindSpec {
 		{Group: "cis.f5.com", Kind: "TLSProfile", Controller: "F5 BIG-IP Container Ingress Services", Behaviour: BehaviourIgnored, TLSRefs: f5TLSProfileRefs},
 		{Group: "ako.vmware.com", Kind: "HostRule", Controller: "VMware Avi Kubernetes Operator", Behaviour: BehaviourIgnored, TLSRefs: aviHostRuleRefs},
 		{Group: "zalando.org", Kind: "RouteGroup", Controller: "Skipper", Behaviour: BehaviourIgnored, TLSRefs: ingressRefs},
-	}, slices.Concat(meshRegistry(), platformRegistry(), servicesRegistry())...)
+	}, slices.Concat(meshRegistry(), platformRegistry(), distributionRegistry(), servicesRegistry())...)
 }
 
 var byGroupKind = sync.OnceValue(func() map[string]KindSpec {
