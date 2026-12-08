@@ -111,3 +111,67 @@ spec:
 		}
 	}
 }
+
+func TestCloudNativePGGroups(t *testing.T) {
+	cluster := func(params string) string {
+		return `
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: {name: db, namespace: prod}
+spec:
+  instances: 3
+  postgresql:
+    parameters:
+      max_connections: 200
+` + params
+	}
+	for params, want := range map[string]int{
+		"":                                      1,
+		"      ssl_groups: X25519:prime256v1\n": 1,
+		"      ssl_groups: X25519MLKEM768:X25519:prime256v1\n":                               0,
+		"      ssl_groups: X25519MLKEM768:X25519\n      ssl_max_protocol_version: TLSv1.2\n": 1,
+	} {
+		if got := hybridFindings(t, cluster(params)); len(got) != want {
+			t.Errorf("%q: want %d PQC009, got %+v", params, want, got)
+		}
+	}
+}
+
+func TestStrimziAndRabbitMQProtocols(t *testing.T) {
+	kafka := func(protocols string) string {
+		return `
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata: {name: events, namespace: prod}
+spec:
+  kafka:
+    config:
+      ssl.enabled.protocols: ` + protocols + `
+`
+	}
+	for protocols, want := range map[string]int{`"TLSv1.2"`: 1, `"TLSv1.2,TLSv1.3"`: 0, `[TLSv1.2, TLSv1.3]`: 0} {
+		if got := hybridFindings(t, kafka(protocols)); len(got) != want {
+			t.Errorf("Kafka %s: want %d PQC009, got %+v", protocols, want, got)
+		}
+	}
+	rabbit := func(conf string) string {
+		return `
+apiVersion: rabbitmq.com/v1beta1
+kind: RabbitmqCluster
+metadata: {name: broker, namespace: prod}
+spec:
+  rabbitmq:
+    additionalConfig: |
+      listeners.ssl.default = 5671
+` + conf
+	}
+	for conf, want := range map[string]int{
+		"": 0,
+		"      ssl_options.versions.1 = tlsv1.2\n":                                         1,
+		"      ssl_options.versions.1 = tlsv1.3\n      ssl_options.versions.2 = tlsv1.2\n": 0,
+	} {
+		if got := hybridFindings(t, rabbit(conf)); len(got) != want {
+			t.Errorf("RabbitMQ %q: want %d PQC009, got %+v", conf, want, got)
+		}
+	}
+}

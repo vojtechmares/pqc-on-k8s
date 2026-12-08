@@ -2,12 +2,14 @@ package check
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 )
 
-// servicesRegistry covers TLS settings of load balancers that rule out the hybrid post-quantum key exchange.
+// servicesRegistry covers TLS settings of load balancers, databases and message
+// brokers that rule out the hybrid post-quantum key exchange.
 // The checks report settings that are visible in the resources; the TLS
 // library a server is built with is not.
 func servicesRegistry() []KindSpec {
@@ -15,6 +17,10 @@ func servicesRegistry() []KindSpec {
 		{Group: "", Kind: "Service", Controller: "AWS Load Balancer Controller", Select: isAWSTLSService, Checks: awsServiceChecks},
 		{Group: "elbv2.k8s.aws", Kind: "IngressClassParams", Controller: "AWS Load Balancer Controller", Checks: ingressClassParamsChecks},
 		{Group: "gateway.k8s.aws", Kind: "LoadBalancerConfiguration", Controller: "AWS Load Balancer Controller", Checks: awsLBConfigurationChecks},
+
+		{Group: "postgresql.cnpg.io", Kind: "Cluster", Controller: "CloudNativePG", Checks: cnpgChecks},
+		{Group: "kafka.strimzi.io", Kind: "Kafka", Controller: "Strimzi", Checks: strimziChecks},
+		{Group: "rabbitmq.com", Kind: "RabbitmqCluster", Controller: "RabbitMQ Cluster Operator", Checks: rabbitmqChecks},
 	}
 }
 
@@ -109,4 +115,79 @@ func awsLBConfigurationChecks(o *unstructured.Unstructured, _ Profile) []Issue {
 		out = append(out, hybridRuledOut(fmt.Sprintf("spec.listenerConfigurations[%d] (%s): sslPolicy is %s, a security policy without post-quantum key exchange", i, pp, pol), awsPolicyFix)...)
 	}
 	return out
+}
+
+// --- Databases and message brokers --------------------------------------------
+
+// tls12OrLower matches TLS version names that cap a connection below 1.3,
+// as PostgreSQL spells them.
+var tls12OrLower = regexp.MustCompile(`(?i)^TLSv1(\.[012])?$`)
+
+func cnpgChecks(o *unstructured.Unstructured, _ Profile) []Issue {
+	// The CRD holds strings, but a manifest given with -f may not.
+	params, _, _ := unstructured.NestedMap(o.Object, "spec", "postgresql", "parameters")
+	param := func(k string) string {
+		if v, ok := params[k]; ok && v != nil {
+			return strings.TrimSpace(fmt.Sprint(v))
+		}
+		return ""
+	}
+	const fix = "with PostgreSQL 18 and OpenSSL 3.5 or newer in the image, set spec.postgresql.parameters.ssl_groups to X25519MLKEM768:X25519:prime256v1"
+	if maxV := param("ssl_max_protocol_version"); tls12OrLower.MatchString(maxV) {
+		return hybridRuledOut("spec.postgresql.parameters.ssl_max_protocol_version is "+maxV+", and the hybrid key exchange needs TLS 1.3",
+			"remove ssl_max_protocol_version, or set it to TLSv1.3")
+	}
+	groups := param("ssl_groups")
+	if groups == "" {
+		groups = param("ssl_ecdh_curve")
+	}
+	switch {
+	case groups == "":
+		return hybridRuledOut("spec.postgresql.parameters sets no ssl_groups, so PostgreSQL offers its own default, X25519:prime256v1 in PostgreSQL 18, "+
+			"which has no hybrid post-quantum group whatever OpenSSL would offer", fix)
+	case !hasHybridGroup(strings.Split(groups, ":")):
+		return hybridRuledOut("spec.postgresql.parameters.ssl_groups is "+groups+", with no hybrid post-quantum group", fix)
+	}
+	return nil
+}
+
+func strimziChecks(o *unstructured.Unstructured, _ Profile) []Issue {
+	cfg, _, _ := unstructured.NestedMap(o.Object, "spec", "kafka", "config")
+	raw, ok := cfg["ssl.enabled.protocols"]
+	if !ok {
+		return nil
+	}
+	var protocols []string
+	switch v := raw.(type) {
+	case string:
+		protocols = strings.Split(v, ",")
+	case []interface{}:
+		protocols = stringsOf(v)
+	}
+	for _, p := range protocols {
+		if strings.EqualFold(strings.TrimSpace(p), "TLSv1.3") {
+			return nil
+		}
+	}
+	return hybridRuledOut(fmt.Sprintf("spec.kafka.config ssl.enabled.protocols is %v, without TLSv1.3, which the hybrid key exchange needs", raw),
+		"add TLSv1.3 to ssl.enabled.protocols. Java offers hybrid key exchange from JDK 27 (JEP 527)")
+}
+
+var rabbitVersionLine = regexp.MustCompile(`(?m)^\s*ssl_options\.versions\.\d+\s*=\s*(\S+)`)
+
+func rabbitmqChecks(o *unstructured.Unstructured, _ Profile) []Issue {
+	conf, _, _ := unstructured.NestedString(o.Object, "spec", "rabbitmq", "additionalConfig")
+	ms := rabbitVersionLine.FindAllStringSubmatch(conf, -1)
+	if len(ms) == 0 {
+		return nil
+	}
+	var versions []string
+	for _, m := range ms {
+		if strings.EqualFold(m[1], "tlsv1.3") {
+			return nil
+		}
+		versions = append(versions, m[1])
+	}
+	return hybridRuledOut("spec.rabbitmq.additionalConfig limits ssl_options.versions to "+strings.Join(versions, ", ")+", without tlsv1.3, which the hybrid key exchange needs",
+		"add ssl_options.versions.N = tlsv1.3")
 }
