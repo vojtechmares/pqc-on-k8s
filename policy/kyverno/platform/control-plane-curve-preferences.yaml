@@ -1,0 +1,57 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-control-plane-curve-preferences
+  annotations:
+    policies.kyverno.io/title: "Kubernetes components: keep the hybrid key exchange"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod and workload
+    policies.kyverno.io/description: >-
+      Flags --tls-curve-preferences on a container, as kube-apiserver, kube-controller-manager and
+      kube-scheduler take it from Kubernetes 1.36, when the list has no hybrid post-quantum group:
+      4587 (SecP256r1MLKEM768), 4588 (X25519MLKEM768) or 4589 (SecP384r1MLKEM1024). The list
+      replaces Go's defaults, which include X25519MLKEM768. Only the --flag=value form is read,
+      the form kubeadm writes.
+    pqc-on-k8s.dev/rule-id: PQC009
+spec:
+  validationActions: [Audit]
+  # The policy lists the workload kinds itself, so Kyverno must not add rules for them.
+  autogen:
+    podControllers:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets", "replicasets"]
+      - apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["jobs", "cronjobs"]
+  matchConditions:
+    # The template of a controller owned Pod, ReplicaSet or Job is checked on its owner. The
+    # mirror Pod of a static Pod names its Node as controller and is checked itself.
+    - name: not-owned-by-a-controller
+      expression: >-
+        !(object.kind in ['Pod', 'ReplicaSet', 'Job']) ||
+        !object.metadata.?ownerReferences.orValue([]).exists(r, r.?controller.orValue(false) == true && r.kind != 'Node')
+  variables:
+    - name: podSpec
+      expression: >-
+        object.kind == 'Pod' ? object.spec :
+        object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.spec :
+        object.spec.template.spec
+  validations:
+    - expression: >-
+        variables.podSpec.?containers.orValue([]).all(c,
+          (c.?command.orValue([]) + c.?args.orValue([])).all(a,
+            !a.startsWith('--tls-curve-preferences=') ||
+            a.substring(24).trim() == '' ||
+            a.matches(r'[=,]\s*458[789]\s*(,|$)')))
+      message: "--tls-curve-preferences names no hybrid post-quantum group, so this server never negotiates one. Add 4588 (X25519MLKEM768), or remove the flag to use Go's defaults."

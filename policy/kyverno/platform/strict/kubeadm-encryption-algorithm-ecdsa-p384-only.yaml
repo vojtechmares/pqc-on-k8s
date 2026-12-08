@@ -1,0 +1,37 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-kubeadm-encryption-algorithm-ecdsa-p384-only
+  annotations:
+    policies.kyverno.io/title: "kubeadm: allow only ECDSA P-384 cluster keys"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: ConfigMap
+    policies.kyverno.io/description: >-
+      Strict profile. Checks kubeadm's cluster configuration, the ConfigMap kubeadm-config in
+      kube-system, and passes it only when encryptionAlgorithm is ECDSA-P384 (kubeadm 1.34 and
+      later). Use this instead of pqc-kubeadm-encryption-algorithm, not together with it. The
+      setting is found with a regular expression on data.ClusterConfiguration, not by parsing it.
+    pqc-on-k8s.dev/rule-id: PQC012
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["configmaps"]
+        resourceNames: ["kubeadm-config"]
+  matchConditions:
+    - name: kubeadm-cluster-configuration
+      expression: >-
+        object.metadata.?namespace.orValue('') == 'kube-system' &&
+        'ClusterConfiguration' in object.?data.orValue({})
+  variables:
+    - name: config
+      expression: >-
+        object.data.ClusterConfiguration
+  validations:
+    - expression: >-
+        variables.config.matches(r'(?m)^\s*encryptionAlgorithm:[ \t]*[\x22\x27]?ECDSA-P384[\x22\x27]?[ \t]*$')
+      message: "kubeadm must create the cluster keys with ECDSA P-384. Set encryptionAlgorithm in ClusterConfiguration to ECDSA-P384 (kubeadm 1.34 and later), and plan the rotation of the existing keys."

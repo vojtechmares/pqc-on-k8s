@@ -327,3 +327,32 @@ cases:
     kind: Submariner
     baseline: pass
     strict: pass
+# Platform: kubeadm, kubelet and kube-apiserver
+  - file: fixtures/kubeadm-config-default.yaml
+    kind: ConfigMap
+    baseline: fail
+    strict: fail
+  - file: fixtures/kubeadm-config-ecdsa-256.yaml
+    kind: ConfigMap
+    baseline: pass
+    strict: fail
+  - file: fixtures/kubeadm-config-ecdsa-384.yaml
+    kind: ConfigMap
+    baseline: pass
+    strict: pass
+  - file: fixtures/kubelet-config-classical-curves.yaml
+    kind: ConfigMap
+    baseline: fail
+    strict: fail
+  - file: fixtures/kube-apiserver-no-encryption.yaml
+    kind: Pod
+    baseline: fail
+    strict: fail
+  - file: fixtures/kube-apiserver-classical-curves.yaml
+    kind: Pod
+    baseline: fail
+    strict: fail
+  - file: fixtures/kube-apiserver-clean.yaml
+    kind: Pod
+    baseline: pass
+    strict: pass

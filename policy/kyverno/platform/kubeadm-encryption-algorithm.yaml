@@ -1,0 +1,40 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-kubeadm-encryption-algorithm
+  annotations:
+    policies.kyverno.io/title: "kubeadm: no RSA 2048 cluster keys"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: ConfigMap
+    policies.kyverno.io/description: >-
+      Baseline profile. Checks kubeadm's cluster configuration, the ConfigMap kubeadm-config in
+      kube-system, and flags it when encryptionAlgorithm is not set or is RSA-2048, the default.
+      kubeadm creates the cluster CAs, the API server, kubelet client, etcd and front proxy
+      certificates, and the service account signing key with that algorithm. The setting is found
+      with a regular expression on data.ClusterConfiguration, not by parsing it. A new value
+      applies only to keys that kubeadm creates afterwards.
+    pqc-on-k8s.dev/rule-id: PQC012
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["configmaps"]
+        resourceNames: ["kubeadm-config"]
+  matchConditions:
+    - name: kubeadm-cluster-configuration
+      expression: >-
+        object.metadata.?namespace.orValue('') == 'kube-system' &&
+        'ClusterConfiguration' in object.?data.orValue({})
+  variables:
+    - name: config
+      expression: >-
+        object.data.ClusterConfiguration
+  validations:
+    - expression: >-
+        variables.config.matches(r'(?m)^\s*encryptionAlgorithm:[ \t]*\S') &&
+        !variables.config.matches(r'(?m)^\s*encryptionAlgorithm:[ \t]*[\x22\x27]?RSA-2048[\x22\x27]?[ \t]*$')
+      message: "kubeadm creates the cluster CAs, component certificates and service account signing key with RSA 2048 by default. Set encryptionAlgorithm in ClusterConfiguration to ECDSA-P384 (kubeadm 1.34 and later) or RSA-4096, and plan the rotation of the existing keys."

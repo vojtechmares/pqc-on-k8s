@@ -1,0 +1,14 @@
+# kubeadm cluster configuration with ECDSA P-384 keys
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kubeadm-config
+  namespace: kube-system
+data:
+  ClusterConfiguration: |
+    apiVersion: kubeadm.k8s.io/v1beta4
+    kind: ClusterConfiguration
+    encryptionAlgorithm: ECDSA-P384
+    kubernetesVersion: v1.37.0
+    networking:
+      serviceSubnet: 10.96.0.0/12

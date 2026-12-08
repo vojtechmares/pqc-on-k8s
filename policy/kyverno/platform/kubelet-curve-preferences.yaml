@@ -1,0 +1,42 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-kubelet-curve-preferences
+  annotations:
+    policies.kyverno.io/title: "kubelet: keep the hybrid key exchange"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: ConfigMap
+    policies.kyverno.io/description: >-
+      Checks kubeadm's kubelet configuration, the ConfigMap kubelet-config in kube-system, and
+      flags a tlsCurvePreferences list (Kubernetes 1.36 and later) without a hybrid post-quantum
+      group: 4587 (SecP256r1MLKEM768), 4588 (X25519MLKEM768) or 4589 (SecP384r1MLKEM1024). The
+      list replaces Go's defaults, which include X25519MLKEM768. The list is found with a regular
+      expression on data.kubelet, not by parsing it. A kubelet configured on the node itself is
+      not seen.
+    pqc-on-k8s.dev/rule-id: PQC009
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["configmaps"]
+        resourceNames: ["kubelet-config"]
+  matchConditions:
+    - name: kubeadm-kubelet-configuration
+      expression: >-
+        object.metadata.?namespace.orValue('') == 'kube-system' &&
+        'kubelet' in object.?data.orValue({})
+  variables:
+    - name: kubelet
+      expression: >-
+        object.data.kubelet
+  validations:
+    - expression: >-
+        !variables.kubelet.matches(r'(?m)^\s*tlsCurvePreferences:') ||
+        variables.kubelet.matches(r'(?m)^\s*tlsCurvePreferences:[ \t]*\[[ \t]*\]') ||
+        variables.kubelet.matches(r'(?m)^\s*tlsCurvePreferences:[ \t]*\[[^\]]*\b458[789]\b') ||
+        variables.kubelet.matches(r'(?m)^\s*tlsCurvePreferences:[ \t]*\n([ \t]*-[ \t]*\d+[ \t]*\n)*[ \t]*-[ \t]*458[789][ \t]*$')
+      message: "tlsCurvePreferences has no hybrid post-quantum group, so the kubelet's TLS server never negotiates one. Add 4588 (X25519MLKEM768), or remove the list to use Go's defaults."

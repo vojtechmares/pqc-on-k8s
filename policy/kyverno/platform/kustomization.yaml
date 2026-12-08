@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Cluster platform checks, in Audit mode, for clusters that show their control plane:
+# kubeadm's ConfigMaps and the kube-apiserver Pod. Managed clusters do not. With the strict
+# profile, list strict/kubeadm-encryption-algorithm-ecdsa-p384-only.yaml in place of
+# kubeadm-encryption-algorithm.yaml.
+resources:
+  - kubeadm-encryption-algorithm.yaml
+  - kubelet-curve-preferences.yaml
+  - kube-apiserver-encryption-at-rest.yaml
+  - control-plane-curve-preferences.yaml

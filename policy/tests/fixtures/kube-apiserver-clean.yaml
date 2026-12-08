@@ -1,0 +1,25 @@
+# Mirror Pod of a kube-apiserver with encryption at rest and a hybrid group
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kube-apiserver-cp-1
+  namespace: kube-system
+  labels:
+    component: kube-apiserver
+    tier: control-plane
+  ownerReferences:
+    - apiVersion: v1
+      kind: Node
+      name: cp-1
+      uid: 6f1c2a52-8d3e-4b7a-9a40-2f1f0c6b9d11
+      controller: true
+spec:
+  containers:
+    - name: kube-apiserver
+      image: registry.k8s.io/kube-apiserver:v1.37.0
+      command:
+        - kube-apiserver
+        - --advertise-address=10.0.0.10
+        - --secure-port=6443
+        - --encryption-provider-config=/etc/kubernetes/enc/config.yaml
+        - --tls-curve-preferences=4588,29

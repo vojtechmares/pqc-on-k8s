@@ -1,0 +1,57 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-kube-apiserver-encryption-at-rest
+  annotations:
+    policies.kyverno.io/title: "kube-apiserver: encrypt Secrets at rest"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod and workload
+    policies.kyverno.io/description: >-
+      Flags a kube-apiserver container, found by its command, that runs without --encryption-
+      provider-config. Without it the API server stores Secrets in etcd unencrypted, including the
+      private keys of TLS Secrets, and anyone who reads etcd or a backup of it gets them. A static
+      Pod is seen through its mirror Pod. Managed clusters do not show their API server; use the
+      provider's setting there.
+    pqc-on-k8s.dev/rule-id: PQC013
+spec:
+  validationActions: [Audit]
+  # The policy lists the workload kinds itself, so Kyverno must not add rules for them.
+  autogen:
+    podControllers:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets", "replicasets"]
+      - apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["jobs", "cronjobs"]
+  matchConditions:
+    # The template of a controller owned Pod, ReplicaSet or Job is checked on its owner. The
+    # mirror Pod of a static Pod names its Node as controller and is checked itself.
+    - name: not-owned-by-a-controller
+      expression: >-
+        !(object.kind in ['Pod', 'ReplicaSet', 'Job']) ||
+        !object.metadata.?ownerReferences.orValue([]).exists(r, r.?controller.orValue(false) == true && r.kind != 'Node')
+  variables:
+    - name: podSpec
+      expression: >-
+        object.kind == 'Pod' ? object.spec :
+        object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.spec :
+        object.spec.template.spec
+  validations:
+    - expression: >-
+        variables.podSpec.?containers.orValue([]).all(c,
+          !(c.?command.orValue([]).size() > 0 &&
+            (c.command[0] == 'kube-apiserver' || c.command[0].endsWith('/kube-apiserver'))) ||
+          (c.?command.orValue([]) + c.?args.orValue([])).exists(a,
+            a == '--encryption-provider-config' || a.startsWith('--encryption-provider-config=')))
+      message: "kube-apiserver runs without --encryption-provider-config, so it stores Secrets in etcd unencrypted, including the private keys of TLS Secrets. Pass an EncryptionConfiguration whose first provider for secrets encrypts, such as kms (KMS v2)."
