@@ -11,9 +11,11 @@ import (
 	"encoding/pem"
 	"fmt"
 	"math/big"
+	"slices"
 	"strings"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"sigs.k8s.io/yaml"
 )
 
 // GroupPQC and KindIssuerKeys name the object that carries the service
@@ -25,8 +27,13 @@ const (
 	KindIssuerKeys = "ServiceAccountIssuerKeys"
 )
 
-// platformRegistry covers the cluster itself: the service account issuer,
-// and the CAs that the API server trusts for webhooks and aggregated APIs.
+// platformRegistry covers the cluster itself: the control plane, the
+// service account issuer, and webhook and aggregated API CAs.
+//
+// ClusterConfiguration and KubeletConfiguration are configuration files, not
+// API resources. They are read with -f; in a cluster, kubeadm's copies in the
+// kubeadm-config and kubelet-config ConfigMaps are checked instead (see
+// configMapChecks).
 func platformRegistry() []KindSpec {
 	const k8s = "Kubernetes"
 	return []KindSpec{
@@ -35,6 +42,9 @@ func platformRegistry() []KindSpec {
 		{Group: "apiregistration.k8s.io", Kind: "APIService", Controller: k8s, Checks: apiServiceChecks},
 		{Group: "apiextensions.k8s.io", Kind: "CustomResourceDefinition", Controller: k8s, Select: hasConversionWebhook, Checks: crdChecks},
 		{Group: GroupPQC, Kind: KindIssuerKeys, Controller: k8s, Checks: issuerKeyChecks},
+
+		{Group: "kubeadm.k8s.io", Kind: "ClusterConfiguration", Controller: "kubeadm", Checks: clusterConfigurationChecks},
+		{Group: "kubelet.config.k8s.io", Kind: "KubeletConfiguration", Controller: k8s, Checks: kubeletConfigurationChecks},
 	}
 }
 
@@ -227,6 +237,176 @@ func issuerKeyChecks(o *unstructured.Unstructured, p Profile) []Issue {
 				"so the old public key can keep verifying existing tokens during the switch. kubeadm creates this key with its encryptionAlgorithm " +
 				"and keeps an existing one. On a managed cluster the provider owns the key",
 		})
+	}
+	return out
+}
+
+// --- kubeadm and kubelet configuration ---------------------------------------
+
+// kubeadmKeys maps kubeadm's encryptionAlgorithm values to keys. Kubernetes
+// 1.37 accepts these, with RSA-2048 as the default.
+var kubeadmKeys = map[string]Key{
+	"RSA-2048":   {Algorithm: AlgRSA, Size: 2048},
+	"RSA-3072":   {Algorithm: AlgRSA, Size: 3072},
+	"RSA-4096":   {Algorithm: AlgRSA, Size: 4096},
+	"ECDSA-P256": {Algorithm: AlgECDSA, Size: 256},
+	"ECDSA-P384": {Algorithm: AlgECDSA, Size: 384},
+}
+
+func kubeadmKeyIssues(cfg map[string]interface{}, where string, p Profile) []Issue {
+	alg, _ := cfg["encryptionAlgorithm"].(string)
+	set := "encryptionAlgorithm is " + alg
+	if alg == "" {
+		alg = "RSA-2048"
+		set = "encryptionAlgorithm is not set, so kubeadm uses RSA-2048"
+	}
+	k, ok := kubeadmKeys[alg]
+	if !ok {
+		return nil // kubeadm rejects it, or a newer kubeadm knows it
+	}
+	v := EvaluateKey(k, p)
+	if v.OK {
+		return nil
+	}
+	fix := "set encryptionAlgorithm to ECDSA-P384 (kubeadm 1.34 and later) or RSA-4096"
+	if p == ProfileStrict {
+		fix = "set encryptionAlgorithm to ECDSA-P384 (kubeadm 1.34 and later)"
+	}
+	return []Issue{{
+		Rule:     RuleClusterKey,
+		Severity: SeverityError,
+		Message: fmt.Sprintf("%s%s: %s. kubeadm creates the cluster CAs, the API server, kubelet client, etcd and front proxy certificates, "+
+			"and the service account signing key with it", where, set, v.Reason),
+		Fix: fix + ". It applies to keys kubeadm creates after the change, so existing CAs, certificates and the service account key need a planned rotation",
+	}}
+}
+
+func clusterConfigurationChecks(o *unstructured.Unstructured, p Profile) []Issue {
+	return kubeadmKeyIssues(o.Object, "", p)
+}
+
+// Go's crypto/tls CurveID values of the hybrid groups: SecP256r1MLKEM768,
+// X25519MLKEM768 and SecP384r1MLKEM1024.
+var hybridCurveIDs = []string{"4587", "4588", "4589"}
+
+func hasHybridCurveID(ids []string) bool {
+	for _, id := range ids {
+		if slices.Contains(hybridCurveIDs, strings.TrimSpace(id)) {
+			return true
+		}
+	}
+	return false
+}
+
+const curveIDFix = "add 4588 (X25519MLKEM768) to the list, or remove the list to use Go's defaults, which include it from Go 1.24 (Kubernetes 1.33)"
+
+func kubeletCurveIssues(cfg map[string]interface{}, where string) []Issue {
+	raw, ok := cfg["tlsCurvePreferences"].([]interface{})
+	if !ok || len(raw) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(raw))
+	for _, v := range raw {
+		ids = append(ids, fmt.Sprint(v))
+	}
+	if hasHybridCurveID(ids) {
+		return nil
+	}
+	return []Issue{{
+		Rule:     RuleHybridRuledOut,
+		Severity: SeverityWarning,
+		Message:  fmt.Sprintf("%stlsCurvePreferences is %s, with no hybrid post-quantum group, so the kubelet's TLS server never negotiates one", where, strings.Join(ids, ", ")),
+		Fix:      curveIDFix,
+	}}
+}
+
+func kubeletConfigurationChecks(o *unstructured.Unstructured, _ Profile) []Issue {
+	return kubeletCurveIssues(o.Object, "")
+}
+
+// kubeadm keeps its configuration in kube-system.
+const (
+	kubeadmConfigMap = "kubeadm-config"
+	kubeletConfigMap = "kubelet-config"
+)
+
+func isKubeadmConfigMap(o *unstructured.Unstructured) bool {
+	n := o.GetName()
+	return (n == kubeadmConfigMap || n == kubeletConfigMap) && o.GetNamespace() == "kube-system"
+}
+
+func kubeadmConfigMapChecks(o *unstructured.Unstructured, p Profile) []Issue {
+	key := "ClusterConfiguration"
+	if o.GetName() == kubeletConfigMap {
+		key = "kubelet"
+	}
+	raw, _, _ := unstructured.NestedString(o.Object, "data", key)
+	var cfg map[string]interface{}
+	if err := yaml.Unmarshal([]byte(raw), &cfg); err != nil || cfg == nil {
+		return nil
+	}
+	where := "data." + key + ": "
+	if key == "kubelet" {
+		return kubeletCurveIssues(cfg, where)
+	}
+	return kubeadmKeyIssues(cfg, where, p)
+}
+
+// --- Control plane containers ------------------------------------------------
+
+func stringsOf(v interface{}) []string {
+	raw, _ := v.([]interface{})
+	out := make([]string, 0, len(raw))
+	for _, s := range raw {
+		if str, ok := s.(string); ok {
+			out = append(out, str)
+		}
+	}
+	return out
+}
+
+// flagValue finds --name=value or --name value in a command line.
+func flagValue(args []string, name string) (string, bool) {
+	for i, a := range args {
+		if v, ok := strings.CutPrefix(a, "--"+name+"="); ok {
+			return v, true
+		}
+		if a == "--"+name && i+1 < len(args) {
+			return args[i+1], true
+		}
+	}
+	return "", false
+}
+
+// curveFlagIssues checks the value of a --tls-curve-preferences flag, given
+// on a command line or in an installer's configuration.
+func curveFlagIssues(where, value string) []Issue {
+	if strings.TrimSpace(value) == "" || hasHybridCurveID(strings.Split(value, ",")) {
+		return nil
+	}
+	return []Issue{{
+		Rule:     RuleHybridRuledOut,
+		Severity: SeverityWarning,
+		Message:  fmt.Sprintf("%s=%s names no hybrid post-quantum group, so this server never negotiates one", where, value),
+		Fix:      curveIDFix,
+	}}
+}
+
+// controlPlaneIssues checks the command lines of Kubernetes components for
+// --tls-curve-preferences (kube-apiserver, the controller manager and the
+// scheduler share it from Kubernetes 1.36).
+func controlPlaneIssues(spec map[string]interface{}, specPath string) []Issue {
+	containers, _ := spec["containers"].([]interface{})
+	var out []Issue
+	for i, c := range containers {
+		cm := asMap(c)
+		command := stringsOf(cm["command"])
+		args := append(append([]string{}, command...), stringsOf(cm["args"])...)
+		name, _ := cm["name"].(string)
+		where := fmt.Sprintf("%s.containers[%d] (%s)", specPath, i, name)
+		if v, ok := flagValue(args, "tls-curve-preferences"); ok {
+			out = append(out, curveFlagIssues(where+": --tls-curve-preferences", v)...)
+		}
 	}
 	return out
 }

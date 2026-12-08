@@ -29,7 +29,10 @@ func meshRegistry() []KindSpec {
 		{Group: "batch", Kind: "CronJob", Controller: k8s, Checks: workloadChecks},
 		{Group: "", Kind: "Namespace", Controller: k8s, Checks: namespaceChecks},
 		{Group: "", Kind: "ConfigMap", Controller: k8s, Select: knownConfigMap, Checks: configMapChecks, TLSRefs: configMapRefs,
-			Queries: []ListQuery{{FieldSelector: "metadata.name=" + ciliumConfigMap}, {LabelSelector: "istio.io/rev"}}},
+			Queries: []ListQuery{
+				{FieldSelector: "metadata.name=" + ciliumConfigMap}, {LabelSelector: "istio.io/rev"},
+				{FieldSelector: "metadata.name=" + kubeadmConfigMap}, {FieldSelector: "metadata.name=" + kubeletConfigMap},
+			}},
 
 		{Group: "security.istio.io", Kind: "PeerAuthentication", Controller: "Istio", Checks: peerAuthenticationChecks},
 		{Group: "networking.istio.io", Kind: "DestinationRule", Controller: "Istio", TLSRefs: destinationRuleRefs},
@@ -49,10 +52,12 @@ func meshRegistry() []KindSpec {
 
 // notControlled drops objects that a controller owns, such as the Pods of a
 // ReplicaSet, the ReplicaSets of a Deployment and the Jobs of a CronJob. Their
-// template is checked once, on the owner.
+// template is checked once, on the owner. The mirror Pods of static Pods,
+// such as kube-apiserver, name their Node as controller; a Node has no
+// template, so they are kept.
 func notControlled(o *unstructured.Unstructured) bool {
 	for _, r := range o.GetOwnerReferences() {
-		if r.Controller != nil && *r.Controller {
+		if r.Controller != nil && *r.Controller && r.Kind != "Node" {
 			return false
 		}
 	}
@@ -125,7 +130,8 @@ func workloadChecks(o *unstructured.Unstructured, p Profile) []Issue {
 		where = "pod"
 	}
 	out := bypassIssues(ann, where, false)
-	return append(out, podCertificateIssues(spec, specPath, p)...)
+	out = append(out, podCertificateIssues(spec, specPath, p)...)
+	return append(out, controlPlaneIssues(spec, specPath)...)
 }
 
 // Linkerd copies its config annotations from the namespace to the pods it
@@ -186,10 +192,11 @@ func asMap(v interface{}) map[string]interface{} {
 
 const ciliumConfigMap = "cilium-config"
 
-// knownConfigMap keeps the Cilium configuration and the Istio mesh
-// configuration, which Istio names istio, or istio-<revision>.
+// knownConfigMap keeps the Cilium configuration, the Istio mesh
+// configuration, which Istio names istio, or istio-<revision>, and kubeadm's
+// cluster and kubelet configuration.
 func knownConfigMap(o *unstructured.Unstructured) bool {
-	return o.GetName() == ciliumConfigMap || isIstioMeshConfig(o)
+	return o.GetName() == ciliumConfigMap || isIstioMeshConfig(o) || isKubeadmConfigMap(o)
 }
 
 func isIstioMeshConfig(o *unstructured.Unstructured) bool {
@@ -202,15 +209,21 @@ func isIstioMeshConfig(o *unstructured.Unstructured) bool {
 }
 
 func configMapChecks(o *unstructured.Unstructured, p Profile) []Issue {
-	if o.GetName() == ciliumConfigMap {
+	switch {
+	case o.GetName() == ciliumConfigMap:
 		return ciliumChecks(o)
+	case isKubeadmConfigMap(o):
+		return kubeadmConfigMapChecks(o, p)
 	}
 	return istioMeshChecks(o, p)
 }
 
 func configMapRefs(o *unstructured.Unstructured) []SecretRef {
-	if o.GetName() == ciliumConfigMap {
+	switch {
+	case o.GetName() == ciliumConfigMap:
 		return ciliumSecrets(o.GetNamespace())
+	case isKubeadmConfigMap(o):
+		return nil
 	}
 	return istioCASecrets(o.GetNamespace())
 }
