@@ -1,7 +1,8 @@
 # pqc-check
 
-A standalone Go tool that finds weak TLS certificate keys in Kubernetes, for clusters where Kyverno
-is not installed. It applies the same rules as the policies in `../policy`.
+A standalone Go tool that finds weak TLS certificate keys in Kubernetes, and service mesh and
+cluster mesh settings that leave traffic without post-quantum protection, for clusters where
+Kyverno is not installed. It applies the same rules as the policies in `../policy`.
 
 Full documentation: <https://www.pqc-on-k8s.dev/guides/cli/>
 
@@ -21,7 +22,7 @@ Needs Go 1.27 or newer. The only dependencies are `client-go`, `apimachinery` an
 ```sh
 pqc-check                                  # the cluster in your current kubeconfig context, read-only
 pqc-check --namespace prod --profile strict
-pqc-check --inspect-secrets                # also read tls.crt of referenced Secrets
+pqc-check --inspect-secrets                # also read the certificates of referenced Secrets
 pqc-check -f manifests/                    # offline, no cluster
 helm template ./chart | pqc-check -f -
 pqc-check -o json
@@ -34,12 +35,17 @@ means a usage or runtime error. Run `pqc-check -h` for all flags.
 
 `Certificate`, `Ingress`, Gateway API `Gateway`, `ListenerSet`, `HTTPRoute`, `GRPCRoute`, and the
 resources of Traefik, Contour, Kong (`TCPIngress`), Cilium (network policies), Pomerium, Citrix, F5 BIG-IP CIS, Avi AKO, Skipper, Istio, Apache APISIX, NGINX Ingress Controller (F5) and
-Emissary-ingress (`Host`, `TLSContext`). The list is the registry in `internal/check/registry.go`. Kinds the cluster
-does not serve are skipped.
+Emissary-ingress (`Host`, `TLSContext`). It also checks the service mesh settings of Istio,
+Linkerd, Consul and Kuma, encryption between nodes and clusters in Cilium, Calico, Submariner and
+Skupper, and `podCertificate` volumes in pods and workloads (`internal/check/mesh.go`). The list
+is the registry in `internal/check/registry.go`. Kinds the cluster does not serve are skipped.
+ConfigMaps are listed only by the name `cilium-config` and the label `istio.io/rev`, and pods
+that a controller owns are dropped while listing.
 
 Besides single resources it follows TLS Secret references to the Certificate that fills them, and
-with `--inspect-secrets` to the certificate in the Secret. It never lists Secrets, reads only
-`tls.crt` and never `tls.key`. References it cannot resolve are reported as `PQC006` at info level,
+with `--inspect-secrets` to the certificate in the Secret, including the fixed-name CA Secrets of
+Istio and the Hubble and Cluster Mesh Secrets of Cilium. It never lists Secrets, reads only the
+certificate (`tls.crt`, or `ca-cert.pem` for Istio's CA) and never a private key. References it cannot resolve are reported as `PQC006` at info level,
 not guessed.
 
 ## Test

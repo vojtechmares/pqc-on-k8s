@@ -1,6 +1,8 @@
 // Command pqc-check scans a Kubernetes cluster, or manifest files, for weak
-// TLS certificate keys and for cert-manager configuration that produces
-// them. It is the no-Kyverno counterpart of the policies in policy/.
+// TLS certificate keys, for cert-manager configuration that produces them,
+// and for service mesh and cluster mesh settings that leave traffic without
+// mTLS or without the hybrid post-quantum key exchange. It is the no-Kyverno
+// counterpart of the policies in policy/.
 package main
 
 import (
@@ -22,7 +24,7 @@ import (
 // such as one from go install, reports the module version Go recorded in it instead.
 var version = "dev"
 
-const usage = `pqc-check - find weak TLS certificate keys in Kubernetes
+const usage = `pqc-check - find weak TLS keys and mesh settings without post-quantum protection in Kubernetes
 
 Usage:
   pqc-check [flags]                 scan the cluster in your kubeconfig
@@ -73,7 +75,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		kubeContext = fs.String("context", "", "kubeconfig `context` to use (default: current context)")
 		namespace   = fs.String("namespace", "", "only scan this `namespace` (default: all namespaces)")
 		profile     = fs.String("profile", "baseline", "key policy: baseline or strict")
-		inspect     = fs.Bool("inspect-secrets", false, "read tls.crt of Secrets referenced by Ingress, Gateway and controller resources (needs get on secrets)")
+		inspect     = fs.Bool("inspect-secrets", false, "read the certificate of Secrets that resources reference, and of the CA and Hubble Secrets of Istio and Cilium (needs get on secrets)")
 		output      = fs.String("output", "text", "output format: text or json")
 		minSev      = fs.String("min-severity", "warning", "lowest severity to print: info, warning or error")
 		failOn      = fs.String("fail-on", "error", "lowest severity that makes the exit code 1: info, warning, error or none")

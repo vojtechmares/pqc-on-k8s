@@ -50,6 +50,9 @@ func newTestCluster(t *testing.T, disc stubDiscovery, objs ...runtime.Object) *C
 		{Group: "", Version: "v1", Resource: "secrets"}:                           "SecretList",
 		{Group: "gateway.networking.k8s.io", Version: "v1", Resource: "gateways"}: "GatewayList",
 		{Group: "ingress.pomerium.io", Version: "v1", Resource: "pomerium"}:       "PomeriumList",
+		{Group: "", Version: "v1", Resource: "configmaps"}:                        "ConfigMapList",
+		{Group: "", Version: "v1", Resource: "namespaces"}:                        "NamespaceList",
+		{Group: "", Version: "v1", Resource: "pods"}:                              "PodList",
 	}
 	return &Cluster{
 		dyn:  dynamicfake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(), listKinds, objs...),
@@ -192,6 +195,64 @@ func TestClusterScanFindsWeakCertificateBehindRoute(t *testing.T) {
 	}
 	if pqc001 != 1 || pqc004 != 1 {
 		t.Fatalf("want one PQC001 and one PQC004, got %+v", res.Findings)
+	}
+}
+
+// ConfigMaps are listed by name and label only, and only the Cilium and Istio
+// mesh configurations are kept. Controller owned Pods are dropped while
+// listing. A namespace filter limits Namespaces to the one named.
+func TestListKeepsOnlyObjectsInScope(t *testing.T) {
+	lists := append(served(), &metav1.APIResourceList{
+		GroupVersion: "v1",
+		APIResources: []metav1.APIResource{
+			{Name: "configmaps", Kind: "ConfigMap", Namespaced: true},
+			{Name: "namespaces", Kind: "Namespace", Namespaced: false},
+			{Name: "pods", Kind: "Pod", Namespaced: true},
+		},
+	})
+	yes := true
+	owned := obj("v1", "Pod", "prod", "web-abc", nil)
+	owned.SetOwnerReferences([]metav1.OwnerReference{{APIVersion: "apps/v1", Kind: "ReplicaSet", Name: "web", UID: "1", Controller: &yes}})
+	istio := obj("v1", "ConfigMap", "istio-system", "istio", map[string]interface{}{"data": map[string]interface{}{"mesh": "trustDomain: cluster.local"}})
+	istio.SetLabels(map[string]string{"istio.io/rev": "default"})
+	injector := obj("v1", "ConfigMap", "istio-system", "istio-sidecar-injector", map[string]interface{}{"data": map[string]interface{}{"config": "x"}})
+	injector.SetLabels(map[string]string{"istio.io/rev": "default"})
+	c := newTestCluster(t, stubDiscovery{lists: lists},
+		obj("v1", "ConfigMap", "kube-system", "cilium-config", map[string]interface{}{"data": map[string]interface{}{"enable-wireguard": "true"}}),
+		istio, injector,
+		obj("v1", "ConfigMap", "prod", "app-settings", map[string]interface{}{"data": map[string]interface{}{"mesh": "x"}}),
+		obj("v1", "Namespace", "", "prod", nil),
+		obj("v1", "Namespace", "", "staging", nil),
+		obj("v1", "Pod", "prod", "bare", nil),
+		owned,
+	)
+	got, notes, err := c.List(context.Background(), "", check.Registry())
+	if err != nil || len(notes) != 0 {
+		t.Fatalf("err=%v notes=%+v", err, notes)
+	}
+	names := map[string]bool{}
+	for _, o := range got {
+		names[o.GetKind()+"/"+o.GetName()] = true
+	}
+	for _, want := range []string{"ConfigMap/cilium-config", "ConfigMap/istio", "Namespace/prod", "Namespace/staging", "Pod/bare"} {
+		if !names[want] {
+			t.Errorf("missing %s in %v", want, names)
+		}
+	}
+	for _, not := range []string{"ConfigMap/istio-sidecar-injector", "ConfigMap/app-settings", "Pod/web-abc"} {
+		if names[not] {
+			t.Errorf("%s is out of scope but was listed", not)
+		}
+	}
+
+	got, _, err = c.List(context.Background(), "prod", check.Registry())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range got {
+		if o.GetKind() == "Namespace" && o.GetName() != "prod" {
+			t.Errorf("namespace filter prod listed Namespace %s", o.GetName())
+		}
 	}
 }
 

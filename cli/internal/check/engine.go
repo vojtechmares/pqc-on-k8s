@@ -55,6 +55,10 @@ const (
 	RuleWeakSignature     = "PQC005" // referenced Secret certificate has a SHA-1 or MD5 signature
 	RuleUnresolvedRef     = "PQC006" // TLS Secret reference could not be resolved
 	RuleInvalidAnnotation = "PQC007" // unparsable cert-manager annotation value
+	RuleMeshBypass        = "PQC008" // traffic can skip mesh or tunnel encryption
+	RuleHybridRuledOut    = "PQC009" // TLS settings rule out the hybrid post-quantum key exchange
+	RuleClassicalTunnel   = "PQC010" // node or cluster encryption with a classical key exchange only
+	RuleWorkloadKey       = "PQC011" // workload certificates get a weak key
 )
 
 // Finding is one problem found on one resource.
@@ -102,10 +106,12 @@ type TLSSecret struct {
 	CertPEM []byte
 }
 
-// SecretSource fetches individual TLS Secrets by name. Implementations must
-// never list Secrets or return private key material.
+// SecretSource fetches individual Secrets by name and returns the certificate
+// under the first of keys the Secret has, tls.crt when keys is empty.
+// Implementations must never list Secrets, must read only keys for which
+// IsCertificateKey is true, and must never return private key material.
 type SecretSource interface {
-	GetTLSSecret(namespace, name string) (*TLSSecret, error)
+	GetCertificate(namespace, name string, keys []string) (*TLSSecret, error)
 }
 
 // Options configure an Engine.
@@ -141,7 +147,7 @@ func (e *Engine) Run(objs []*unstructured.Unstructured) Result {
 	certsBySecret := map[string][]certInfo{}
 
 	for _, o := range objs {
-		spec, ok := specFor(o)
+		spec, ok := inScope(o)
 		if !ok {
 			continue
 		}
@@ -157,7 +163,7 @@ func (e *Engine) Run(objs []*unstructured.Unstructured) Result {
 	}
 
 	for _, o := range objs {
-		spec, ok := specFor(o)
+		spec, ok := inScope(o)
 		if !ok {
 			continue
 		}
@@ -183,9 +189,14 @@ func (e *Engine) Run(objs []*unstructured.Unstructured) Result {
 	return res
 }
 
-func specFor(o *unstructured.Unstructured) (KindSpec, bool) {
+// inScope finds the spec for an object and applies its Select filter.
+func inScope(o *unstructured.Unstructured) (KindSpec, bool) {
 	gv := o.GroupVersionKind()
-	return Lookup(gv.Group, gv.Kind)
+	spec, ok := Lookup(gv.Group, gv.Kind)
+	if !ok || (spec.Select != nil && !spec.Select(o)) {
+		return KindSpec{}, false
+	}
+	return spec, true
 }
 
 func (e *Engine) finding(spec KindSpec, o *unstructured.Unstructured, rule string, sev Severity, msg, fix string) Finding {
@@ -227,6 +238,11 @@ func (e *Engine) checkObject(spec KindSpec, o *unstructured.Unstructured, certs 
 
 	if spec.TLSRefs != nil {
 		out = append(out, e.checkRefs(spec, o, certs, shimActive)...)
+	}
+	if spec.Checks != nil {
+		for _, is := range spec.Checks(o, e.opts.Profile) {
+			out = append(out, e.finding(spec, o, is.Rule, is.Severity, is.Message, is.Fix))
+		}
 	}
 	return out
 }
@@ -336,6 +352,10 @@ func (e *Engine) checkRefs(spec KindSpec, o *unstructured.Unstructured, certs ma
 		resolved := false
 		key := ref.Namespace + "/" + ref.Name
 		matches := certs[key]
+		fix := Remediation(e.opts.Profile)
+		if ref.Fix != "" {
+			fix = ref.Fix
+		}
 
 		// Some resources do not state the Secret namespace (Istio, Emissary
 		// TLSContext, F5 TLSProfile, Avi HostRule). Fall back to a unique name
@@ -361,32 +381,33 @@ func (e *Engine) checkRefs(spec KindSpec, o *unstructured.Unstructured, certs ma
 			}
 			if v := EvaluateKey(c.key, e.opts.Profile); !v.OK {
 				out = append(out, e.finding(spec, o, RuleReferenceWeakKey, SeverityError,
-					fmt.Sprintf("%s references Secret %s, issued by Certificate %s/%s: %s%s",
-						ref.Path, key, c.obj.GetNamespace(), c.obj.GetName(), v.Reason, note),
-					Remediation(e.opts.Profile)))
+					fmt.Sprintf("%s Secret %s, issued by Certificate %s/%s: %s%s",
+						refIntro(ref), key, c.obj.GetNamespace(), c.obj.GetName(), v.Reason, note),
+					fix))
 			}
 		}
 
 		if e.opts.Secrets != nil {
-			sec, err := e.opts.Secrets.GetTLSSecret(ref.Namespace, ref.Name)
+			sec, err := e.opts.Secrets.GetCertificate(ref.Namespace, ref.Name, ref.Keys)
 			switch {
 			case err == nil:
 				resolved = true
-				out = append(out, e.checkSecret(spec, o, ref, sec)...)
+				out = append(out, e.checkSecret(spec, o, ref, sec, fix)...)
 			case errors.Is(err, ErrSecretNotFound):
 				// handled below as unresolved if nothing else resolved it
 			default:
 				if !resolved {
 					out = append(out, e.finding(spec, o, RuleUnresolvedRef, SeverityInfo,
-						fmt.Sprintf("%s references Secret %s, which could not be read: %v", ref.Path, key, err), ""))
+						fmt.Sprintf("%s Secret %s, which could not be read: %v", refIntro(ref), key, err), ""))
 					resolved = true
 				}
 			}
 		}
 
 		// A shim-owned resource gets its Certificate from cert-manager at
-		// runtime, so a missing Certificate in the input is expected.
-		if !resolved && !shimActive {
+		// runtime, so a missing Certificate in the input is expected. A
+		// well-known Secret may simply not exist.
+		if !resolved && !shimActive && !ref.WellKnown {
 			out = append(out, e.finding(spec, o, RuleUnresolvedRef, SeverityInfo,
 				fmt.Sprintf("%s references Secret %s, which is not managed by a Certificate in the scanned resources%s",
 					ref.Path, key, inspectHint(e.opts.Secrets != nil)),
@@ -403,22 +424,31 @@ func inspectHint(inspecting bool) string {
 	return ""
 }
 
-func (e *Engine) checkSecret(spec KindSpec, o *unstructured.Unstructured, ref SecretRef, sec *TLSSecret) []Finding {
+// refIntro starts a message about a reference: "spec.tls.secretName
+// references", or for a well-known Secret "Cilium's Hubble server uses".
+func refIntro(ref SecretRef) string {
+	if ref.WellKnown {
+		return ref.Path + " uses"
+	}
+	return ref.Path + " references"
+}
+
+func (e *Engine) checkSecret(spec KindSpec, o *unstructured.Unstructured, ref SecretRef, sec *TLSSecret, fix string) []Finding {
 	key := ref.Namespace + "/" + ref.Name
 	leaf, err := ParseLeaf(sec.CertPEM)
 	if err != nil {
 		return []Finding{e.finding(spec, o, RuleUnresolvedRef, SeverityInfo,
-			fmt.Sprintf("%s references Secret %s, whose tls.crt could not be parsed: %v", ref.Path, key, err), "")}
+			fmt.Sprintf("%s Secret %s, whose certificate could not be parsed: %v", refIntro(ref), key, err), "")}
 	}
 	var out []Finding
 	if v := EvaluateKey(leaf.Key, e.opts.Profile); !v.OK {
 		out = append(out, e.finding(spec, o, RuleReferenceWeakKey, SeverityError,
-			fmt.Sprintf("%s references Secret %s whose certificate (subject %q) has a weak key: %s", ref.Path, key, leaf.Subject, v.Reason),
-			Remediation(e.opts.Profile)))
+			fmt.Sprintf("%s Secret %s whose certificate (subject %q) has a weak key: %s", refIntro(ref), key, leaf.Subject, v.Reason),
+			fix))
 	}
 	if leaf.WeakSignature {
 		out = append(out, e.finding(spec, o, RuleWeakSignature, SeverityError,
-			fmt.Sprintf("%s references Secret %s whose certificate (subject %q) is signed with %s", ref.Path, key, leaf.Subject, leaf.SignatureAlgorithm),
+			fmt.Sprintf("%s Secret %s whose certificate (subject %q) is signed with %s", refIntro(ref), key, leaf.Subject, leaf.SignatureAlgorithm),
 			"reissue the certificate from an issuer that signs with SHA-256 or stronger"))
 	}
 	return out

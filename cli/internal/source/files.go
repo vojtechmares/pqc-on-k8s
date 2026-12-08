@@ -114,31 +114,46 @@ func (f *Files) add(o *unstructured.Unstructured) {
 	f.Objects = append(f.Objects, o)
 }
 
-// GetTLSSecret serves a Secret loaded from the manifests. It reads only
-// tls.crt, from data (base64) or stringData (plain).
-func (f *Files) GetTLSSecret(namespace, name string) (*check.TLSSecret, error) {
+// GetCertificate serves a Secret loaded from the manifests. It reads only the
+// first of keys that the Secret has (tls.crt when keys is empty), from data
+// (base64) or stringData (plain).
+func (f *Files) GetCertificate(namespace, name string, keys []string) (*check.TLSSecret, error) {
 	s, ok := f.secrets[namespace+"/"+name]
 	if !ok {
 		return nil, check.ErrSecretNotFound
 	}
-	return tlsSecretFrom(s)
+	return certificateFrom(s, keys)
+}
+
+// GetTLSSecret is GetCertificate for tls.crt.
+func (f *Files) GetTLSSecret(namespace, name string) (*check.TLSSecret, error) {
+	return f.GetCertificate(namespace, name, nil)
 }
 
 // HasSecrets reports whether any Secret manifests were loaded.
 func (f *Files) HasSecrets() bool { return len(f.secrets) > 0 }
 
-func tlsSecretFrom(s *unstructured.Unstructured) (*check.TLSSecret, error) {
+func certificateFrom(s *unstructured.Unstructured, keys []string) (*check.TLSSecret, error) {
+	if len(keys) == 0 {
+		keys = []string{"tls.crt"}
+	}
 	typ, _, _ := unstructured.NestedString(s.Object, "type")
-	if v, ok, _ := unstructured.NestedString(s.Object, "stringData", "tls.crt"); ok && v != "" {
-		return &check.TLSSecret{Type: typ, CertPEM: []byte(v)}, nil
+	for _, k := range keys {
+		if !check.IsCertificateKey(k) {
+			return nil, fmt.Errorf("refusing to read Secret key %q, it is not a certificate key", k)
+		}
+		if v, ok, _ := unstructured.NestedString(s.Object, "stringData", k); ok && v != "" {
+			return &check.TLSSecret{Type: typ, CertPEM: []byte(v)}, nil
+		}
+		enc, _, _ := unstructured.NestedString(s.Object, "data", k)
+		if enc == "" {
+			continue
+		}
+		pem, err := base64.StdEncoding.DecodeString(enc)
+		if err != nil {
+			return nil, fmt.Errorf("decode %s: %w", k, err)
+		}
+		return &check.TLSSecret{Type: typ, CertPEM: pem}, nil
 	}
-	enc, _, _ := unstructured.NestedString(s.Object, "data", "tls.crt")
-	if enc == "" {
-		return nil, fmt.Errorf("secret has no tls.crt")
-	}
-	pem, err := base64.StdEncoding.DecodeString(enc)
-	if err != nil {
-		return nil, fmt.Errorf("decode tls.crt: %w", err)
-	}
-	return &check.TLSSecret{Type: typ, CertPEM: pem}, nil
+	return nil, fmt.Errorf("secret has no %s", strings.Join(keys, " or "))
 }

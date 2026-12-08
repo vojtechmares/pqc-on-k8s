@@ -110,23 +110,48 @@ func (c *Cluster) List(ctx context.Context, namespace string, specs []check.Kind
 		if s.namespaced && namespace != "" {
 			ri = c.dyn.Resource(s.gvr).Namespace(namespace)
 		}
-		continueToken := ""
-		for {
-			list, lerr := ri.List(ctx, metav1.ListOptions{Limit: listPageSize, Continue: continueToken})
-			if lerr != nil {
-				notes = append(notes, Note{Kind: spec.Group + "/" + spec.Kind, Reason: lerr.Error()})
-				break
-			}
-			for i := range list.Items {
-				item := list.Items[i]
-				// Lists drop per-item kind and apiVersion on some servers.
-				item.SetAPIVersion(s.gvr.GroupVersion().String())
-				item.SetKind(spec.Kind)
-				out = append(out, &item)
-			}
-			continueToken = list.GetContinue()
-			if continueToken == "" {
-				break
+		queries := spec.Queries
+		if len(queries) == 0 {
+			queries = []check.ListQuery{{}}
+		}
+		// A namespace filter applies to Namespaces as the one named.
+		onlyName := ""
+		if spec.Group == "" && spec.Kind == "Namespace" && namespace != "" {
+			onlyName = namespace
+			queries = []check.ListQuery{{FieldSelector: "metadata.name=" + namespace}}
+		}
+		seen := map[string]bool{}
+	queryLoop:
+		for _, q := range queries {
+			continueToken := ""
+			for {
+				list, lerr := ri.List(ctx, metav1.ListOptions{
+					Limit: listPageSize, Continue: continueToken,
+					FieldSelector: q.FieldSelector, LabelSelector: q.LabelSelector,
+				})
+				if lerr != nil {
+					notes = append(notes, Note{Kind: spec.Group + "/" + spec.Kind, Reason: lerr.Error()})
+					break queryLoop
+				}
+				for i := range list.Items {
+					item := list.Items[i]
+					// Lists drop per-item kind and apiVersion on some servers.
+					item.SetAPIVersion(s.gvr.GroupVersion().String())
+					item.SetKind(spec.Kind)
+					id := item.GetNamespace() + "/" + item.GetName()
+					// Drop what is out of scope here, so that large kinds such
+					// as Pods do not stay in memory. Selectors are applied
+					// again in code, in case a server ignores one.
+					if seen[id] || (spec.Select != nil && !spec.Select(&item)) || (onlyName != "" && item.GetName() != onlyName) {
+						continue
+					}
+					seen[id] = true
+					out = append(out, &item)
+				}
+				continueToken = list.GetContinue()
+				if continueToken == "" {
+					break
+				}
 			}
 		}
 	}
@@ -143,9 +168,10 @@ func containsSlash(s string) bool {
 	return false
 }
 
-// GetTLSSecret fetches one Secret by name and returns only its tls.crt.
-// It never lists Secrets and never returns tls.key.
-func (c *Cluster) GetTLSSecret(namespace, name string) (*check.TLSSecret, error) {
+// GetCertificate fetches one Secret by name and returns only the certificate
+// under the first of keys it has (tls.crt when keys is empty). It never
+// lists Secrets and never returns a private key.
+func (c *Cluster) GetCertificate(namespace, name string, keys []string) (*check.TLSSecret, error) {
 	obj, err := c.dyn.Resource(secretsGVR).Namespace(namespace).Get(context.Background(), name, metav1.GetOptions{})
 	if err != nil {
 		if apierrors.IsNotFound(err) {
@@ -153,5 +179,10 @@ func (c *Cluster) GetTLSSecret(namespace, name string) (*check.TLSSecret, error)
 		}
 		return nil, err
 	}
-	return tlsSecretFrom(obj)
+	return certificateFrom(obj, keys)
+}
+
+// GetTLSSecret is GetCertificate for tls.crt.
+func (c *Cluster) GetTLSSecret(namespace, name string) (*check.TLSSecret, error) {
+	return c.GetCertificate(namespace, name, nil)
 }

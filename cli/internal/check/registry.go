@@ -2,7 +2,9 @@ package check
 
 import (
 	"fmt"
+	"slices"
 	"strings"
+	"sync"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 )
@@ -26,11 +28,42 @@ const (
 type SecretRef struct {
 	Namespace string
 	Name      string
-	// Path is the field path of the reference, used in messages.
+	// Path is the field path of the reference, used in messages. For a
+	// well-known Secret it names what uses the Secret instead.
 	Path string
 	// NamespaceGuess is set when the namespace of the Secret is not
 	// stated by the resource and had to be assumed.
 	NamespaceGuess bool
+	// Keys are the Secret data keys that may hold the certificate, tried in
+	// order. Empty means tls.crt. Only keys in CertificateKeys are allowed.
+	Keys []string
+	// WellKnown marks a Secret that a component creates under a fixed name,
+	// rather than one the resource names. It may not exist, so a missing
+	// one is not reported, and it is only read with --inspect-secrets.
+	WellKnown bool
+	// Fix replaces the generic remediation when the Secret is weak.
+	Fix string
+}
+
+// CertificateKeys are the only Secret data keys the scanner reads. None of
+// them holds a private key.
+var CertificateKeys = []string{"tls.crt", "ca-cert.pem"}
+
+// IsCertificateKey reports whether a Secret data key may be read.
+func IsCertificateKey(k string) bool { return slices.Contains(CertificateKeys, k) }
+
+// Issue is a finding produced by a kind specific check.
+type Issue struct {
+	Rule     string
+	Severity Severity
+	Message  string
+	Fix      string
+}
+
+// ListQuery narrows what the cluster lists for a kind.
+type ListQuery struct {
+	FieldSelector string
+	LabelSelector string
 }
 
 // KindSpec describes one resource kind the scanner understands.
@@ -42,6 +75,14 @@ type KindSpec struct {
 	Behaviour  Behaviour
 	// TLSRefs extracts the TLS Secrets the resource points at, if any.
 	TLSRefs func(o *unstructured.Unstructured) []SecretRef
+	// Checks runs the rules that are specific to the kind, if any.
+	Checks func(o *unstructured.Unstructured, p Profile) []Issue
+	// Select, when set, keeps only the objects of the kind that are in
+	// scope. The others are neither counted nor checked.
+	Select func(o *unstructured.Unstructured) bool
+	// Queries, when set, replace listing every object of the kind in a
+	// cluster with one list call per query. Select still applies.
+	Queries []ListQuery
 }
 
 // Well-known group names.
@@ -59,7 +100,7 @@ const (
 //     API resources for TLS, so they are covered by the standard entries.
 //   - Traefik CRDs exist under two API groups; both are listed.
 func Registry() []KindSpec {
-	return []KindSpec{
+	return append([]KindSpec{
 		{Group: GroupCertManager, Kind: "Certificate", Controller: "cert-manager"},
 
 		{Group: GroupNetworking, Kind: "Ingress", Controller: "Ingress API", Behaviour: BehaviourShim, TLSRefs: ingressRefs},
@@ -80,7 +121,7 @@ func Registry() []KindSpec {
 		{Group: "cilium.io", Kind: "CiliumNetworkPolicy", Controller: "Cilium", Behaviour: BehaviourIgnored, TLSRefs: ciliumPolicyRefs},
 		{Group: "cilium.io", Kind: "CiliumClusterwideNetworkPolicy", Controller: "Cilium", Behaviour: BehaviourIgnored, TLSRefs: ciliumPolicyRefs},
 		{Group: "ingress.pomerium.io", Kind: "Pomerium", Controller: "Pomerium", Behaviour: BehaviourIgnored, TLSRefs: pomeriumRefs},
-		{Group: "networking.istio.io", Kind: "Gateway", Controller: "Istio", Behaviour: BehaviourIgnored, TLSRefs: istioGatewayRefs},
+		{Group: "networking.istio.io", Kind: "Gateway", Controller: "Istio", Behaviour: BehaviourIgnored, TLSRefs: istioGatewayRefs, Checks: istioGatewayChecks},
 		// Deprecated by Kong since KIC 3.5 in favour of Gateway API, still served by KIC 3.x.
 		// UDPIngress has no TLS field. KongCertificate is not listed, its secretRef path is unconfirmed.
 		{Group: "configuration.konghq.com", Kind: "TCPIngress", Controller: "Kong", Behaviour: BehaviourIgnored, TLSRefs: ingressRefs},
@@ -93,17 +134,21 @@ func Registry() []KindSpec {
 		{Group: "cis.f5.com", Kind: "TLSProfile", Controller: "F5 BIG-IP Container Ingress Services", Behaviour: BehaviourIgnored, TLSRefs: f5TLSProfileRefs},
 		{Group: "ako.vmware.com", Kind: "HostRule", Controller: "VMware Avi Kubernetes Operator", Behaviour: BehaviourIgnored, TLSRefs: aviHostRuleRefs},
 		{Group: "zalando.org", Kind: "RouteGroup", Controller: "Skipper", Behaviour: BehaviourIgnored, TLSRefs: ingressRefs},
-	}
+	}, meshRegistry()...)
 }
+
+var byGroupKind = sync.OnceValue(func() map[string]KindSpec {
+	m := map[string]KindSpec{}
+	for _, s := range Registry() {
+		m[s.Group+"/"+s.Kind] = s
+	}
+	return m
+})
 
 // Lookup finds the spec for a group and kind.
 func Lookup(group, kind string) (KindSpec, bool) {
-	for _, s := range Registry() {
-		if s.Group == group && s.Kind == kind {
-			return s, true
-		}
-	}
-	return KindSpec{}, false
+	s, ok := byGroupKind()[group+"/"+kind]
+	return s, ok
 }
 
 func ingressRefs(o *unstructured.Unstructured) []SecretRef {
