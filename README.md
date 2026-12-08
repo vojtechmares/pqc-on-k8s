@@ -1,7 +1,8 @@
 # pqc-on-k8s
 
 Post-quantum cryptography on Kubernetes: find weak TLS certificate keys, stop new ones from being
-created, and move your ingress to hybrid post-quantum key exchange.
+created, move your ingress to hybrid post-quantum key exchange, and find service mesh and cluster
+mesh settings that leave traffic without it.
 
 Website: <https://www.pqc-on-k8s.dev>
 
@@ -32,9 +33,9 @@ it was used for.
 
 | Directory | What |
 | --- | --- |
-| [`policy/`](policy/) | Kyverno `ValidatingPolicy` manifests (CEL) for cert-manager Certificates, and for cert-manager annotations on Ingress, Gateway, HTTPRoute and controller specific resources. |
+| [`policy/`](policy/) | Kyverno `ValidatingPolicy` manifests (CEL) for cert-manager Certificates, for cert-manager annotations on Ingress, Gateway, HTTPRoute and controller specific resources, for pod certificates, and opt-in checks for service meshes and cluster meshes. |
 | [`cli/`](cli/) | `pqc-check`, a standalone Go binary that applies the same rules to a cluster or manifest files, for clusters without Kyverno. |
-| [`website/`](website/) | The Astro site with guides on hybrid key exchange, cipher suites and per-controller settings. Hosted on Cloudflare Workers. |
+| [`website/`](website/) | The Astro site with guides on hybrid key exchange, cipher suites, per-controller settings, service meshes, encryption between nodes and clusters, and pod certificates. Hosted on Cloudflare Workers. |
 
 > **Gateway API implementations: only conformant ones are referenced.** The website and these
 > documents name an implementation of the Gateway API only if the
@@ -52,6 +53,13 @@ it was used for.
 | `PQC005` | A referenced certificate is signed with SHA-1, MD5 or MD2. CLI only. |
 | `PQC006` | A TLS Secret reference could not be resolved. Informational. CLI only. |
 | `PQC007` | A cert-manager annotation value cannot be parsed. CLI only. |
+| `PQC008` | Traffic can skip mesh or tunnel encryption: permissive mTLS, a proxy exclusion annotation, or an unencrypted tunnel. |
+| `PQC009` | TLS settings of a mesh or Istio Gateway rule out the hybrid key exchange. |
+| `PQC010` | Encryption between nodes or clusters uses a classical key exchange only, such as WireGuard in Cilium or Calico. |
+| `PQC011` | Workload certificates get a weak key: Istio's sidecar key settings or a `podCertificate` key type. |
+
+The mesh checks cover Istio, Linkerd, Consul, Kuma, Cilium, Calico, Submariner and Skupper. Their
+Kyverno policies are opt-in, in `policy/kyverno/meshes/`.
 
 Two profiles:
 
@@ -60,7 +68,7 @@ Two profiles:
 
 > ECDSA P-384 and RSA 4096 are **not** post-quantum algorithms. These rules enforce better
 > classical key choices. The post-quantum step available today is hybrid key exchange
-> (`X25519MLKEM768`) at the ingress, see the website guides.
+> (`X25519MLKEM768`) at the ingress and in the service mesh, see the website guides.
 
 ## Quick start
 
@@ -73,7 +81,7 @@ pqc-check -f policy/tests/fixtures
 
 # scan the cluster in your current kubeconfig context, read-only
 pqc-check
-pqc-check --inspect-secrets      # also read tls.crt of referenced Secrets
+pqc-check --inspect-secrets      # also read the certificates of referenced Secrets
 
 # install the Kyverno policies in Audit mode (Kyverno 1.20 or newer)
 kubectl apply -k policy/kyverno
@@ -121,6 +129,12 @@ so Go's test cache would not notice that they changed.
   the data again.
 - Support for hybrid key exchange per controller is documented on the website only where a vendor
   document says so, and marked "not confirmed" elsewhere.
+- Service meshes and cluster meshes: the field names, annotations and defaults the checks use were
+  read in each project's source or documentation on 2026-12-08, for Istio 1.32.1, Linkerd edge,
+  Consul 2.1, Kuma 3.0.1, Cilium 1.20.5, Calico 3.33.1, Submariner 0.25.0, Skupper 2.3.0 and
+  Kubernetes 1.37. That Istio 1.32 sidecars negotiate `X25519MLKEM768` by default is read from
+  Istio's code and its Envoy version, not from Istio's documentation. None of the meshes was
+  installed to test it.
 
 ## Known gaps and next steps
 
@@ -153,6 +167,14 @@ so Go's test cache would not notice that they changed.
   them yet.
 - `go install pqc-on-k8s.dev/cli/pqc-check` works only once the repository is public and the
   site is deployed, because the site serves the module's import path.
+- Istio: the workload key settings are read from the mesh configuration only. A pod's
+  `proxy.istio.io/config` annotation and `ProxyConfig` resources can override them, and a missing
+  mesh wide `STRICT` `PeerAuthentication` is not reported.
+- Linkerd: its certificates are not checked, because Linkerd requires ECDSA P-256, and its
+  default inbound policy `all-unauthenticated` is not reported.
+- Not flagged, because their post-quantum status is unconfirmed or not a key exchange question:
+  Cilium IPsec, Cilium ztunnel encryption and Submariner's `libreswan` cable driver. Consul
+  cluster peering, Kuma multi-zone and Calico Enterprise cluster mesh are not covered.
 
 [cisa]: https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities
 [lab-statement]: https://www.anthropic.com/news/joint-statement-cryptography
