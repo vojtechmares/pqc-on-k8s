@@ -59,6 +59,7 @@ const (
 	RuleHybridRuledOut    = "PQC009" // TLS settings rule out the hybrid post-quantum key exchange
 	RuleClassicalTunnel   = "PQC010" // node or cluster encryption with a classical key exchange only
 	RuleWorkloadKey       = "PQC011" // workload certificates get a weak key
+	RuleClusterKey        = "PQC012" // control plane, service account or webhook CA key is weak
 )
 
 // Finding is one problem found on one resource.
