@@ -12,6 +12,9 @@ const { title, description } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const fullTitle = title === 'PQC on Kubernetes' ? title : `${title} | PQC on Kubernetes`;
 const path = Astro.url.pathname;
+const repo = 'https://github.com/vojtechmares/pqc-on-k8s';
+const navLink =
+  'inline-flex min-h-11 items-center font-mono text-label/[1.2] tracking-label uppercase underline-offset-[0.5em] hover:text-ink hover:underline hover:decoration-2';
 const nav = [
   { href: '/guides/', label: 'Guides' },
   { href: '/guides/kyverno-policies/', label: 'Policies' },
@@ -23,6 +26,7 @@ const footerNav = [
   { href: '/guides/kyverno-policies/', label: 'Kyverno policies' },
   { href: '/guides/cli/', label: 'pqc-check CLI' },
   { href: '/references/', label: 'References' },
+  { href: repo, label: 'GitHub' },
 ];
 ---
 <!doctype html>
@@ -57,17 +61,18 @@ const footerNav = [
                   <a
                     href={n.href}
                     aria-current={current ? 'page' : undefined}
-                    class:list={[
-                      'inline-flex min-h-11 items-center font-mono text-label/[1.2] tracking-label uppercase underline-offset-[0.5em] hover:text-ink hover:underline hover:decoration-2',
-                      current ? 'font-semibold decoration-accent decoration-2' : 'no-underline',
-                    ]}
+                    class:list={[navLink, current ? 'font-semibold decoration-accent decoration-2' : 'no-underline']}
                   >{n.label}</a>
                 </li>
               );
             })}
           </ul>
         </nav>
-        <a href="/guides/" class={ui.btnSm}>Read the guides</a>
+        {/* The repository link sits with the button, so the nav keeps to one line on a phone. */}
+        <div class="flex items-center gap-x-6">
+          <a href={repo} rel="noopener" class:list={[navLink, 'no-underline']}>GitHub</a>
+          <a href="/guides/" class={ui.btnSm}>Read the guides</a>
+        </div>
       </div>
     </header>
 
@@ -81,10 +86,10 @@ const footerNav = [
         <div class:list={[ui.pageGrid, 'items-baseline gap-y-3 lg:gap-y-12']}>
           <AuthorAd />
           <nav aria-label="Footer" class="max-lg:mt-9 lg:col-start-2">
-            <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(10rem,100%),1fr))] gap-x-6 gap-y-5">
+            <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(8.5rem,100%),1fr))] gap-x-6 gap-y-5">
               {footerNav.map((n) => (
                 <li class="border-t border-graphite pt-3">
-                  <a href={n.href} class:list={[ui.footLink, 'font-display text-name/[1.3] font-bold tracking-snug']}>{n.label}</a>
+                  <a href={n.href} rel={n.href.startsWith('https://') ? 'noopener' : undefined} class:list={[ui.footLink, 'font-display text-name/[1.3] font-bold tracking-snug']}>{n.label}</a>
                 </li>
               ))}
             </ul>
