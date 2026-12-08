@@ -356,6 +356,14 @@ cases:
     kind: Pod
     baseline: pass
     strict: pass
+  - file: fixtures/kube-apiserver-path-no-encryption.yaml
+    kind: Pod
+    baseline: fail
+    strict: fail
+  - file: fixtures/k0s-worker-config-classical-curves.yaml
+    kind: ConfigMap
+    baseline: fail
+    strict: fail
 # Cloud load balancers
   - file: fixtures/aws-alb-ingress-default-policy.yaml
     kind: Ingress

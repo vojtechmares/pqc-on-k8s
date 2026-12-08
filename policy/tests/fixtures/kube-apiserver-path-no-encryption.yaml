@@ -1,0 +1,23 @@
+# Mirror Pod of a kube-apiserver started by its full path, without encryption at rest
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kube-apiserver-cp-2
+  namespace: kube-system
+  labels:
+    component: kube-apiserver
+    tier: control-plane
+  ownerReferences:
+    - apiVersion: v1
+      kind: Node
+      name: cp-2
+      uid: 0b8e7c1a-2f4d-4e6b-9c3a-5d7f1e2a4b60
+      controller: true
+spec:
+  containers:
+    - name: kube-apiserver
+      image: registry.k8s.io/kube-apiserver:v1.37.1
+      command:
+        - /usr/local/bin/kube-apiserver
+        - --secure-port=6443
+        - --tls-min-version=VersionTLS13

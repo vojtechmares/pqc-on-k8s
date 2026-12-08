@@ -1,0 +1,10 @@
+# k0s worker profile whose kubelet curve list has no hybrid group
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: worker-config-hardened-1.37
+  namespace: kube-system
+  labels:
+    k0s.k0sproject.io/worker-profile: hardened
+data:
+  kubeletConfiguration: '{"tlsCipherSuites":["TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"],"tlsCurvePreferences":[23,29],"tlsMinVersion":"VersionTLS12"}'

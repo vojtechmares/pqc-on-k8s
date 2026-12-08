@@ -1,0 +1,41 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pqc-k0s-kubelet-curve-preferences
+  annotations:
+    policies.kyverno.io/title: "k0s: keep the kubelet's hybrid key exchange"
+    policies.kyverno.io/category: Post-quantum readiness
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: ConfigMap
+    policies.kyverno.io/description: >-
+      Checks the ConfigMaps in which k0s keeps its worker profiles, worker-config-<profile>-<version>
+      in kube-system, and flags a tlsCurvePreferences list in data.kubeletConfiguration without a
+      hybrid post-quantum group: 4587 (SecP256r1MLKEM768), 4588 (X25519MLKEM768) or 4589
+      (SecP384r1MLKEM1024). The list replaces Go's defaults, which include X25519MLKEM768. The list
+      is found with a regular expression on the JSON, not by parsing it.
+    pqc-on-k8s.dev/rule-id: PQC009
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["configmaps"]
+  matchConditions:
+    - name: k0s-worker-profile
+      expression: >-
+        object.metadata.?namespace.orValue('') == 'kube-system' &&
+        object.metadata.?labels[?'k0s.k0sproject.io/worker-profile'].hasValue() &&
+        object.metadata.name.startsWith('worker-config-') &&
+        'kubeletConfiguration' in object.?data.orValue({})
+  variables:
+    - name: kubelet
+      expression: >-
+        object.data.kubeletConfiguration
+  validations:
+    - expression: >-
+        !variables.kubelet.matches(r'"tlsCurvePreferences"\s*:') ||
+        variables.kubelet.matches(r'"tlsCurvePreferences"\s*:\s*\[\s*\]') ||
+        variables.kubelet.matches(r'"tlsCurvePreferences"\s*:\s*\[[^\]]*\b458[789]\b')
+      message: "tlsCurvePreferences in the k0s worker profile has no hybrid post-quantum group, so the kubelet's TLS server never negotiates one. Add 4588 (X25519MLKEM768) to the profile's values, or remove the list to use Go's defaults."
