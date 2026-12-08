@@ -12,5 +12,8 @@
   },
   "routes": [
     { "pattern": "www.pqc-on-k8s.dev", "custom_domain": true }
-  ]
+  ],
+  "observability": {
+    "enabled": true
+  }
 }
