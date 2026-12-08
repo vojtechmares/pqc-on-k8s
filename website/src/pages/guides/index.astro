@@ -1,0 +1,29 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+
+const guides = (await getCollection('guides')).sort((a, b) => a.data.order - b.data.order);
+const sections = ['Context', 'Hardening', 'Tools'] as const;
+---
+<Base
+  title="Guides"
+  description="Guides for post-quantum readiness on Kubernetes: hybrid key exchange, certificate key choices, TLS settings per ingress controller, Kyverno policies and the pqc-check CLI."
+>
+  <div class="wrap page">
+    <h1>Guides</h1>
+    <p class="lead">Start with the context, then harden, then automate the checks.</p>
+    {sections.map((section) => (
+      <>
+        <h2>{section}</h2>
+        <div class="grid">
+          {guides.filter((g) => g.data.section === section).map((g) => (
+            <a class={`card ${g.data.accent}`} href={`/guides/${g.id}/`}>
+              <h3>{g.data.title}</h3>
+              <p>{g.data.description}</p>
+            </a>
+          ))}
+        </div>
+      </>
+    ))}
+  </div>
+</Base>

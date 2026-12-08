@@ -1,0 +1,74 @@
+---
+import '../styles/global.css';
+import AuthorAd from '../components/AuthorAd.astro';
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const fullTitle = title === 'PQC on Kubernetes' ? title : `${title} | PQC on Kubernetes`;
+const path = Astro.url.pathname;
+const nav = [
+  { href: '/guides/', label: 'Guides' },
+  { href: '/guides/kyverno-policies/', label: 'Policies' },
+  { href: '/guides/cli/', label: 'CLI' },
+  { href: '/references/', label: 'References' },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="theme-color" content="#fff6e0" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="logo" href="/">PQC on K8s</a>
+        <nav aria-label="Main">
+          <ul class="nav">
+            {nav.map((n) => (
+              <li><a href={n.href} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a></li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="cols">
+          <AuthorAd />
+          <nav aria-label="Footer">
+            <ul>
+              <li><a href="/guides/">Guides</a></li>
+              <li><a href="/guides/kyverno-policies/">Kyverno policies</a></li>
+              <li><a href="/guides/cli/">pqc-check CLI</a></li>
+              <li><a href="/references/">References</a></li>
+            </ul>
+          </nav>
+        </div>
+        <p class="fine">
+          First iteration. Check anything you rely on against the primary sources on the
+          <a href="/references/">references</a> page. Not affiliated with CISA, NSA, Anthropic or OpenAI.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

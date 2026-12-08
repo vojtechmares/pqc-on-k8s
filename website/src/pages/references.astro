@@ -1,0 +1,147 @@
+---
+import Base from '../layouts/Base.astro';
+
+type Ref = { title: string; url: string; note: string };
+const groups: { heading: string; refs: Ref[] }[] = [
+  {
+    heading: 'Government statements',
+    refs: [
+      {
+        title: 'Joint statement on recent advances in cryptographic and cybersecurity capabilities',
+        url: 'https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities',
+        note: 'Office of the National Cyber Director, NSA and CISA, 2 December 2026. A short press release. It has no technical checklist, no deadline and does not link to further guidance.',
+      },
+      {
+        title: 'NSA announcement on the transition to post-quantum cryptography',
+        url: 'https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/',
+        note: 'Linked from the Anthropic and OpenAI statement as "the steps the NSA has laid out". The NSA site refused automated access while this site was written, so nothing here is derived from it. Read it yourself.',
+      },
+      {
+        title: 'Executive Order 14412, Securing the Nation Against Advanced Cryptographic Attacks',
+        url: 'https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/',
+        note: 'Signed June 2026. Also in the Federal Register, linked below. This site does not restate its deadlines. Read the order.',
+      },
+      {
+        title: 'Executive Order 14412 in the Federal Register',
+        url: 'https://www.federalregister.gov/documents/2026/06/25/2026-12909/securing-the-nation-against-advanced-cryptographic-attacks',
+        note: 'Published 25 June 2026.',
+      },
+    ],
+  },
+  {
+    heading: 'Industry statements',
+    refs: [
+      {
+        title: 'Joint statement from Anthropic and OpenAI on recent advances in cryptography',
+        url: 'https://www.anthropic.com/news/joint-statement-cryptography',
+        note: 'Also published by OpenAI, linked below. The text matches.',
+      },
+      {
+        title: 'Joint statement from OpenAI and Anthropic on recent advances in cryptography',
+        url: 'https://openai.com/index/joint-statement-recent-advances-cryptography/',
+        note: 'OpenAI copy of the same statement.',
+      },
+      {
+        title: 'Joint statement on transition to post-quantum cryptography',
+        url: 'https://www.anthropic.com/news/joint-statement-post-quantum-cryptography',
+        note: 'Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI and Oracle support moving to the NIST post-quantum algorithms.',
+      },
+    ],
+  },
+  {
+    heading: 'Standards',
+    refs: [
+      { title: 'FIPS 203, ML-KEM', url: 'https://csrc.nist.gov/pubs/fips/203/final', note: 'Key encapsulation, the post-quantum part of hybrid key exchange.' },
+      { title: 'FIPS 204, ML-DSA', url: 'https://csrc.nist.gov/pubs/fips/204/final', note: 'Digital signatures.' },
+      { title: 'FIPS 205, SLH-DSA', url: 'https://csrc.nist.gov/pubs/fips/205/final', note: 'Hash based digital signatures.' },
+      { title: 'NIST IR 8547, transition to post-quantum cryptography standards', url: 'https://csrc.nist.gov/pubs/ir/8547/ipd', note: 'Linked at its initial public draft. Check for a newer version.' },
+      { title: 'NIST post-quantum cryptography project', url: 'https://csrc.nist.gov/projects/post-quantum-cryptography', note: 'Program overview.' },
+    ],
+  },
+  {
+    heading: 'cert-manager and Kyverno',
+    refs: [
+      { title: 'cert-manager annotations reference', url: 'https://cert-manager.io/docs/reference/annotations/', note: 'Private key annotations, values and defaults.' },
+      { title: 'cert-manager API reference', url: 'https://cert-manager.io/docs/reference/api-docs/', note: 'Certificate privateKey fields.' },
+      { title: 'cert-manager: Certificate usage', url: 'https://cert-manager.io/docs/usage/certificate/', note: 'Key rotation policy.' },
+      { title: 'cert-manager: Ingress usage', url: 'https://cert-manager.io/docs/usage/ingress/', note: 'Annotations on Ingress.' },
+      { title: 'cert-manager: Gateway usage', url: 'https://cert-manager.io/docs/usage/gateway/', note: 'Annotations on Gateway.' },
+      { title: 'cert-manager 1.20 release notes', url: 'https://acme.cert-manager.io/docs/releases/release-notes/release-notes-1.20', note: 'ListenerSet support, alpha.' },
+      { title: 'Kyverno ValidatingPolicy', url: 'https://kyverno.io/docs/policy-types/validating-policy/', note: 'The CEL policy type used here.' },
+    ],
+  },
+  {
+    heading: 'Ingress controllers and Gateway API',
+    refs: [
+      { title: 'Traefik: TLS algorithms and post-quantum key exchange', url: 'https://doc.traefik.io/traefik/security/tls-algorithms/', note: 'Defaults, curvePreferences and how to verify.' },
+      { title: 'NGINX: post-quantum cryptography in NGINX', url: 'https://blog.nginx.org/blog/pqc-nginx', note: 'X25519MLKEM768 with OpenSSL 3.5 or later.' },
+      { title: 'Solo.io: post-quantum cryptography in Istio', url: 'https://www.solo.io/blog/post-quantum-cryptography-istio-what-works-today-how-to-enforce', note: 'Vendor blog, not upstream Istio documentation.' },
+      { title: 'Istio Gateway reference', url: 'https://istio.io/latest/docs/reference/config/networking/gateway/', note: 'Server TLS settings.' },
+      { title: 'Envoy Gateway API reference', url: 'https://gateway.envoyproxy.io/docs/api/extension_types/', note: 'ClientTrafficPolicy TLS settings.' },
+      { title: 'Contour: TLS termination', url: 'https://projectcontour.io/docs/main/config/tls-termination/', note: 'HTTPProxy TLS.' },
+      { title: 'Kong configuration reference', url: 'https://developer.konghq.com/gateway/configuration/', note: 'ssl_protocols and ssl_cipher_suite.' },
+      { title: 'Kong Ingress Controller: custom resources', url: 'https://developer.konghq.com/kubernetes-ingress-controller/reference/custom-resources/', note: 'TCPIngress and its spec.tls, marked deprecated.' },
+      { title: 'Gateway API: TLS', url: 'https://gateway-api.sigs.k8s.io/guides/tls/', note: 'Listener TLS, BackendTLSPolicy and TLSRoute.' },
+      { title: 'Gateway API implementations', url: 'https://gateway-api.sigs.k8s.io/docs/implementations/list/#conformant', note: 'The list of Conformant implementations. Only these are referenced as Gateway API implementations.' },
+      { title: 'Kubernetes blog: ingress-nginx retirement', url: 'https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/', note: 'Announced 11 November 2025.' },
+      { title: 'Kubernetes: ingress-nginx statement, 2026-01-29', url: 'https://kubernetes.io/blog/2026/01/29/ingress-nginx-statement/', note: 'A usage figure for ingress-nginx only: about half of cloud native environments, from internal Datadog research.' },
+      { title: 'GitHub code search documentation', url: 'https://docs.github.com/en/search-github/searching-on-github/searching-code', note: 'The method behind the public manifest counts.' },
+      { title: 'CNCF Annual Survey 2025 report', url: 'https://www.linuxfoundation.org/hubfs/Research%20Reports/CNCF_Annual_Survey_Report_1.15.26.pdf', note: 'Page 18, Figure 19: production use of graduated projects.' },
+      { title: 'CNCF surveys: cloud native survey data', url: 'https://github.com/cncf/surveys/tree/e2dd7c5405be150184d8f6921340927fccac7db2/cloudnative', note: 'Raw 2019, 2020 and 2021 answers to which ingress providers respondents use.' },
+      { title: 'Kubernetes: list of ingress controllers', url: 'https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/', note: 'The candidate set for the ingress controller list.' },
+      { title: 'Gateway API conformance levels', url: 'https://gateway-api.sigs.k8s.io/docs/conformance/levels/', note: 'What Conformant means.' },
+      { title: 'Gateway API conformance reports', url: 'https://github.com/kubernetes-sigs/gateway-api/tree/main/conformance/reports', note: 'The reports the implementations page is generated from. docs/conformance-evidence.py recomputes the list from them.' },
+      { title: 'Gateway API certificateRefs type documentation, v1.7.0', url: 'https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.0/apis/v1/gateway_types.go', note: 'Where a Gateway listener keeps its certificate.' },
+      { title: 'Cilium TLSContext and PortRule Go types', url: 'https://github.com/cilium/cilium/blob/main/pkg/policy/api/l4.go', note: 'terminatingTLS and originatingTLS.' },
+      { title: 'BunkerWeb Kubernetes Ingress controller', url: 'https://github.com/bunkerity/bunkerweb/blob/master/src/autoconf/controllers/IngressController.py', note: 'Reads spec.tls[].secretName.' },
+      { title: 'Higress CRD bundle', url: 'https://github.com/higress-group/higress/blob/main/helm/core/crds/customresourcedefinitions.gen.yaml', note: 'Three CRDs, none with a TLS certificate field.' },
+      { title: 'Pomerium ingress controller resource types', url: 'https://github.com/pomerium/ingress-controller/blob/main/apis/ingress/v1/pomerium_types.go', note: 'spec.certificates and spec.certificateAutoProvision.' },
+      { title: 'Pomerium ingress controller certificate controller', url: 'https://github.com/pomerium/ingress-controller/blob/main/controllers/certificate/controller.go', note: 'The Certificate it creates sets no privateKey.' },
+      { title: 'Citrix ingress controller CRD bundle', url: 'https://github.com/citrix/citrix-k8s-ingress-controller/blob/master/crd/nsic-crds.yaml', note: 'Listener spec.certificates[].secret.' },
+      { title: 'F5 BIG-IP CIS CRDs', url: 'https://github.com/F5Networks/k8s-bigip-ctlr/blob/master/docs/config_examples/customResourceDefinitions/customresourcedefinitions.yml', note: 'TLSProfile schema.' },
+      { title: 'F5 BIG-IP CIS TLSProfile reference', url: 'https://clouddocs.f5.com/containers/latest/userguide/crd/tlsprofile.html', note: 'clientSSLs and reference.' },
+      { title: 'Avi Kubernetes Operator HostRule CRD', url: 'https://github.com/vmware/load-balancer-and-ingress-services-for-kubernetes/blob/master/helm/ako/crds/ako.vmware.com_hostrules.yaml', note: 'spec.virtualhost.tls.sslKeyCertificate.' },
+      { title: 'Avi Kubernetes Operator HostRule documentation', url: 'https://github.com/vmware/load-balancer-and-ingress-services-for-kubernetes/blob/master/docs/crds/hostrule.md', note: 'What type ref and type secret mean.' },
+      { title: 'Skipper RouteGroup CRD', url: 'https://github.com/zalando/skipper/blob/master/dataclients/kubernetes/deploy/apply/routegroups_crd.yaml', note: 'spec.tls[].secretName.' },
+      { title: 'HAProxy Technologies controller CRDs', url: 'https://github.com/haproxytech/kubernetes-ingress/tree/master/crs/definition', note: 'No field refers to a Kubernetes Secret.' },
+      { title: 'HAProxy Technologies controller annotations', url: 'https://github.com/haproxytech/kubernetes-ingress/blob/master/documentation/annotations.md', note: 'ssl-certificate is available on the ConfigMap.' },
+      { title: 'HAProxy Technologies controller flags', url: 'https://github.com/haproxytech/kubernetes-ingress/blob/master/documentation/controller.md', note: 'The --default-ssl-certificate flag.' },
+      { title: 'Emissary-ingress TLSContext Go type', url: 'https://github.com/emissary-ingress/emissary/blob/master/pkg/api/getambassador.io/v3alpha1/crd_tlscontext.go', note: 'spec.secret and spec.ca_secret.' },
+      { title: 'ingress-nginx repository', url: 'https://github.com/kubernetes/ingress-nginx', note: 'Archived and read-only since 24 March 2026.' },
+    ],
+  },
+];
+---
+<Base
+  title="References"
+  description="Primary sources used by this site: the CISA, NSA and ONCD joint statement, the Anthropic and OpenAI statements, NIST standards, cert-manager, Kyverno and ingress controller documentation."
+>
+  <div class="wrap page">
+    <h1>References</h1>
+    <p class="lead">
+      Primary sources only. Where a source could not be read or does not say what you might expect,
+      the note says so.
+    </p>
+    <div class="note">
+      <strong>About the CISA statement.</strong>
+      It is a short policy statement and the migration details you may expect from CISA guidance are
+      not in it. It states that recent advances "do not present an immediate and widespread threat",
+      calls for industry and government to "expeditiously upgrade" digital infrastructure, and refers
+      to Executive Order 14412. The technical guidance on this site comes from the NIST standards and
+      from vendor documentation.
+    </div>
+    {groups.map((g) => (
+      <section>
+        <h2>{g.heading}</h2>
+        <ul class="prose">
+          {g.refs.map((r) => (
+            <li>
+              <a href={r.url} rel="noopener">{r.title}</a>
+              <br /><span class="meta">{r.note}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Base>
