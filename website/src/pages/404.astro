@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import Arrow from '../components/Arrow.astro';
 import * as ui from '../styles/ui.mjs';
 ---
-<Base title="Page not found" description="This page does not exist.">
+<Base title="Page not found" description="This page does not exist." noindex>
   <div class:list={[ui.wrap, ui.page]}>
     <header class={ui.pageHead}>
       <p class={ui.kicker}>404</p>

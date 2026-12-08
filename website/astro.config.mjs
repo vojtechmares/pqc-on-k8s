@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { unified } from '@astrojs/markdown-remark';
 import rehypeTableRegions from './plugins/rehype-table-regions.mjs';
 import rehypeProseClasses from './plugins/rehype-prose-classes.mjs';
+import { gitDates, sourceOf } from './src/lib/git-dates.mjs';
 
 // The site is fully static. It is served by Cloudflare Workers static assets
 // (see wrangler.jsonc), so no Astro adapter is needed.
@@ -19,6 +20,12 @@ export default defineConfig({
     sitemap({
       // The Open Graph cards are pages only so that they can be rendered to images.
       filter: (page) => !new URL(page).pathname.startsWith('/og-card/'),
+      // lastmod is the date of the last commit to the page's source.
+      serialize(item) {
+        const file = sourceOf(new URL(item.url).pathname);
+        const modified = file && gitDates(file).modified;
+        return modified ? { ...item, lastmod: modified } : item;
+      },
     }),
   ],
   vite: { plugins: [tailwindcss()] },

@@ -1,9 +1,22 @@
-// The Open Graph card of each page, and the URL and description of its image.
+// Everything the head of a page needs for search engines and link previews: the document title,
+// the Open Graph card of each page and the structured data (JSON-LD).
 import { createHash } from 'node:crypto';
 import { getCollection, type CollectionEntry } from 'astro:content';
 
 export const SITE = 'https://www.pqc-on-k8s.dev';
+export const SITE_NAME = 'PQC on Kubernetes';
 export const SHORT_NAME = 'PQC on K8s';
+export const REPO = 'https://github.com/vojtechmares/pqc-on-k8s';
+const AUTHOR = { name: 'Vojtech Mares', url: 'https://www.mares.cz' };
+export const HOME_DESCRIPTION =
+  'Kyverno policies, a standalone CLI and guides to find weak TLS keys in Kubernetes and move ingress and mesh traffic to hybrid post-quantum key exchange.';
+
+/** The title tag: the page title and the site name, unless that is longer than search results show. */
+export function documentTitle(title: string): string {
+  if (title.includes(SITE_NAME)) return title;
+  const full = `${title} | ${SITE_NAME}`;
+  return full.length <= 60 ? full : title;
+}
 
 // --- Open Graph cards -------------------------------------------------------------------------
 
@@ -44,4 +57,50 @@ export function cardImage(card: Card): { url: string; alt: string } {
   const version = createHash('sha256').update(JSON.stringify([CARD_VERSION, card])).digest('hex').slice(0, 10);
   const text = card.accent ? `${card.title} ${card.accent}` : card.title;
   return { url: `${SITE}/og/${card.key}.png?v=${version}`, alt: `${SHORT_NAME}: ${text}` };
+}
+
+// --- Structured data -------------------------------------------------------------------------
+
+type Node = Record<string, unknown>;
+
+export const ids = {
+  website: `${SITE}/#website`,
+  author: `${SITE}/#author`,
+  webpage: (url: string) => `${url}#webpage`,
+  breadcrumb: (url: string) => `${url}#breadcrumb`,
+  article: (url: string) => `${url}#article`,
+};
+
+export function siteNodes(): Node[] {
+  return [
+    {
+      '@type': 'WebSite',
+      '@id': ids.website,
+      url: `${SITE}/`,
+      name: SITE_NAME,
+      alternateName: SHORT_NAME,
+      description: HOME_DESCRIPTION,
+      inLanguage: 'en',
+      publisher: { '@id': ids.author },
+    },
+    { '@type': 'Person', '@id': ids.author, name: AUTHOR.name, url: AUTHOR.url },
+  ];
+}
+
+export interface Crumb {
+  name: string;
+  path: string;
+}
+
+export function breadcrumbNode(url: string, crumbs: Crumb[]): Node {
+  return {
+    '@type': 'BreadcrumbList',
+    '@id': ids.breadcrumb(url),
+    itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.path, SITE).href })),
+  };
+}
+
+/** JSON for a script element: "<" is escaped so that no string in it can close the element. */
+export function jsonLd(graph: Node[]): string {
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
 }

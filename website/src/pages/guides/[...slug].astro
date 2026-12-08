@@ -3,6 +3,8 @@ import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Toc from '../../components/Toc.astro';
 import * as ui from '../../styles/ui.mjs';
+import { SITE, cardImage, guideCard, ids } from '../../lib/seo';
+import { gitDates } from '../../lib/git-dates.mjs';
 
 export async function getStaticPaths() {
   const guides = await getCollection('guides');
@@ -11,8 +13,35 @@ export async function getStaticPaths() {
 
 const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
+const { title, description, section } = entry.data;
+const url = new URL(Astro.url.pathname, SITE).href;
+const card = guideCard(entry);
+const dates = entry.filePath ? gitDates(entry.filePath) : {};
+const techArticle = {
+  '@type': 'TechArticle',
+  '@id': ids.article(url),
+  headline: title,
+  description,
+  image: cardImage(card).url,
+  author: { '@id': ids.author },
+  publisher: { '@id': ids.author },
+  ...(dates.published ? { datePublished: dates.published } : {}),
+  ...(dates.modified ? { dateModified: dates.modified } : {}),
+  mainEntityOfPage: { '@id': ids.webpage(url) },
+  isPartOf: { '@id': ids.website },
+  articleSection: section,
+  inLanguage: 'en',
+};
 ---
-<Base title={entry.data.title} description={entry.data.description}>
+<Base
+  title={title}
+  description={description}
+  card={card}
+  article={{ section, ...dates }}
+  breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Guides', path: '/guides/' }, { name: title, path: Astro.url.pathname }]}
+  mainEntity={{ '@id': ids.article(url) }}
+  schema={[techArticle]}
+>
   <article class:list={[ui.wrap, ui.page]}>
     <header class={ui.pageHead}>
       <p class={ui.kicker}><a href="/guides/">Guides</a> / {entry.data.section}</p>

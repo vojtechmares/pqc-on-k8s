@@ -3,14 +3,23 @@ import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Section from '../../components/Section.astro';
 import * as ui from '../../styles/ui.mjs';
+import { SITE, staticCards } from '../../lib/seo';
 
 const guides = (await getCollection('guides')).sort((a, b) => a.data.order - b.data.order);
+const guideList = {
+  '@type': 'ItemList',
+  itemListElement: guides.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/guides/${g.id}/`, name: g.data.title })),
+};
 const sections = ['Context', 'Hardening', 'Tools'] as const;
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 ---
 <Base
   title="Guides"
   description="Guides for post-quantum readiness on Kubernetes: hybrid key exchange, certificate keys, TLS settings, the control plane, Kyverno policies and the pqc-check CLI."
+  card={staticCards.guides}
+  pageType="CollectionPage"
+  breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Guides', path: '/guides/' }]}
+  mainEntity={guideList}
 >
   <div class:list={[ui.wrap, ui.page]}>
     <header class={ui.pageHead}>

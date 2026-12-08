@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Section from '../components/Section.astro';
 import * as ui from '../styles/ui.mjs';
+import { staticCards } from '../lib/seo';
 
 type Ref = { title: string; url: string; note: string };
 const groups: { heading: string; refs: Ref[] }[] = [
@@ -220,6 +221,8 @@ const groups: { heading: string; refs: Ref[] }[] = [
 <Base
   title="References"
   description="Primary sources used by this site: government and industry statements, NIST standards, and the documentation of Kubernetes and the tools it covers."
+  card={staticCards.references}
+  breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'References', path: '/references/' }]}
 >
   <div class:list={[ui.wrap, ui.page]}>
     <header class={ui.pageHead}>

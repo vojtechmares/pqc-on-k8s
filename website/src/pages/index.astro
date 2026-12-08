@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Section from '../components/Section.astro';
 import Arrow from '../components/Arrow.astro';
 import * as ui from '../styles/ui.mjs';
+import { HOME_DESCRIPTION, staticCards } from '../lib/seo';
 
 // Ruled rows: a label and a title on the left, the text on the right. Below 72rem the left part goes on top.
 const item = 'relative grid grid-cols-1 gap-x-6 border-t-2 border-ink pt-4 pb-9 *:min-w-0 xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]';
@@ -50,8 +51,9 @@ const facts = [
 ];
 ---
 <Base
-  title="PQC on Kubernetes"
-  description="Kyverno policies, a standalone CLI and guides to find weak TLS keys in Kubernetes and move ingress and mesh traffic to hybrid post-quantum key exchange."
+  title="PQC on Kubernetes: post-quantum readiness for Kubernetes TLS"
+  description={HOME_DESCRIPTION}
+  card={staticCards.home}
 >
   {/* Hero: a very large title with its last words in red, then a strip of three ruled columns:
       a label, the lead with the actions, and three facts. Two columns from 64rem, three from 72rem.

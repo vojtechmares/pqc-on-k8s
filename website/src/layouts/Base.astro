@@ -3,16 +3,56 @@ import '../styles/global.css';
 import MadeBy from '../components/MadeBy.astro';
 import Arrow from '../components/Arrow.astro';
 import * as ui from '../styles/ui.mjs';
+import {
+  CARD_HEIGHT, CARD_WIDTH, REPO, SITE, SITE_NAME, breadcrumbNode, cardImage, documentTitle, ids, jsonLd, siteNodes,
+  staticCards, type Card, type Crumb,
+} from '../lib/seo';
 
 interface Props {
+  /** The page title, without the site name: the title tag adds it when there is room. */
   title: string;
   description: string;
+  /** The Open Graph card of the page. Pages without one of their own share the home card. */
+  card?: Card;
+  /** Pages that search engines should not index: no canonical URL and no structured data. */
+  noindex?: boolean;
+  /** schema.org type of the page. */
+  pageType?: 'WebPage' | 'CollectionPage';
+  /** The trail from the home page to this page, for the BreadcrumbList. */
+  breadcrumbs?: Crumb[];
+  /** Set on guides: og:type article and the article dates. */
+  article?: { section: string; published?: string; modified?: string };
+  /** What the page is about, such as the TechArticle of a guide or the list of guides. */
+  mainEntity?: Record<string, unknown>;
+  /** More JSON-LD nodes for the page's graph. */
+  schema?: Record<string, unknown>[];
 }
-const { title, description } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site).href;
-const fullTitle = title === 'PQC on Kubernetes' ? title : `${title} | PQC on Kubernetes`;
+const {
+  title, description, card = staticCards.home, noindex = false, pageType = 'WebPage', breadcrumbs, article, mainEntity, schema = [],
+} = Astro.props;
 const path = Astro.url.pathname;
-const repo = 'https://github.com/vojtechmares/pqc-on-k8s';
+const canonical = new URL(path, SITE).href;
+const image = cardImage(card);
+const repo = REPO;
+const graph = noindex
+  ? []
+  : [
+      ...siteNodes(),
+      {
+        '@type': pageType,
+        '@id': ids.webpage(canonical),
+        url: canonical,
+        name: title,
+        description,
+        inLanguage: 'en',
+        isPartOf: { '@id': ids.website },
+        primaryImageOfPage: { '@type': 'ImageObject', url: image.url, width: CARD_WIDTH, height: CARD_HEIGHT },
+        ...(breadcrumbs ? { breadcrumb: { '@id': ids.breadcrumb(canonical) } } : {}),
+        ...(mainEntity ? { mainEntity } : {}),
+      },
+      ...(breadcrumbs ? [breadcrumbNode(canonical, breadcrumbs)] : []),
+      ...schema,
+    ];
 const navLink =
   'inline-flex min-h-11 items-center font-mono text-label/[1.2] tracking-label uppercase underline-offset-[0.5em] hover:text-ink hover:underline hover:decoration-2';
 const nav = [
@@ -34,23 +74,36 @@ const footerNav = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{fullTitle}</title>
+    <title>{documentTitle(title)}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <meta name="robots" content="max-image-preview:large" />}
+    {!noindex && <link rel="canonical" href={canonical} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {/* The Go import path of the CLI: go install pqc-on-k8s.dev/cli/pqc-check@latest asks this site
         where the code is, and this tag points it to the repository, where the module is in cli/. Go
         asks at the import path and at the site root, so every page has it. */}
     <meta name="go-import" content={`pqc-on-k8s.dev git ${repo}`} />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content={fullTitle} />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
+    {!noindex && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={image.url} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content={String(CARD_WIDTH)} />
+    <meta property="og:image:height" content={String(CARD_HEIGHT)} />
+    <meta property="og:image:alt" content={image.alt} />
+    {article && <meta property="article:section" content={article.section} />}
+    {article?.published && <meta property="article:published_time" content={article.published} />}
+    {article?.modified && <meta property="article:modified_time" content={article.modified} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image:alt" content={image.alt} />
     <meta name="theme-color" content="#ffffff" />
     <meta name="color-scheme" content="light" />
     <!-- Fathom - beautiful, simple website analytics -->
     <script src="https://cdn.usefathom.com/script.js" data-site="NPNYPDFX" defer></script>
     <!-- / Fathom -->
+    {graph.length > 0 && <script type="application/ld+json" set:html={jsonLd(graph)} />}
   </head>
   <body class="flex min-h-screen flex-col bg-paper font-sans text-body text-ink antialiased selection:bg-ink selection:text-paper">
     <a href="#main" class="absolute -top-16 left-2 z-10 bg-ink px-4 py-3 text-paper hover:text-paper focus:top-2 print:hidden">Skip to content</a>
