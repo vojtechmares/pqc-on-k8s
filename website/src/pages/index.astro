@@ -14,6 +14,33 @@ const para = 'mb-5 max-w-measure';
 const quote = 'mb-4 max-w-[34rem] text-pull';
 const source = 'text-small text-muted';
 
+// Real output of the Quick start command, run from cli/ on 8 December 2026:
+//   ../bin/pqc-check -f ../policy/tests/fixtures
+// The lines are as printed. The page shows the first 2 of 24 findings, then the totals, and says how
+// many it leaves out. Run the command again after changing the rules or the fixtures, and paste the lines in.
+const runHead = [
+  "pqc-check: 47 manifest objects from 1 path(s), profile baseline",
+  "",
+  "ERROR   PQC001  Certificate pqc-test/cert-no-private-key",
+  "        spec.privateKey: RSA 2048 bit key (cert-manager default for unset algorithm and size) is at or below the 2048 bit limit",
+  "        fix: use ECDSA with size 384, or RSA with size 4096 (cert-manager accepts RSA sizes 2048, 4096 and 8192)",
+  "",
+  "ERROR   PQC001  Certificate pqc-test/cert-rsa-2048",
+  "        spec.privateKey: RSA 2048 bit key is at or below the 2048 bit limit",
+  "        fix: use ECDSA with size 384, or RSA with size 4096 (cert-manager accepts RSA sizes 2048, 4096 and 8192)",
+];
+const runTail = [
+  "",
+  "scanned 47 resources (1 ApisixTls, 9 Certificate, 1 CiliumClusterwideNetworkPolicy, 2 CiliumNetworkPolicy, 5 Gateway, 1 HTTPProxy, 2 HTTPRoute, 1 Host, 2 HostRule, 8 Ingress, 2 IngressRoute, 2 Listener, 2 Pomerium, 2 RouteGroup, 2 TCPIngress, 2 TLSContext, 2 TLSProfile, 1 VirtualServer)",
+  "8 errors, 16 warnings, 26 info (26 hidden by --min-severity)",
+];
+const runHidden = 22;
+// Program output: no tint, as it is not something to type. A finding's following lines and a long line's
+// wrapped part hang under the text after the severity, like in a terminal. On a phone the hang is 4
+// characters, so half of the 8 space indent of a finding's following lines is hidden there.
+const outputPre = 'mt-3 mb-7 border-t-2 border-b border-ink py-4 font-mono text-code-sm leading-[1.6] whitespace-pre-wrap wrap-break-word md:text-code';
+const outputLine = 'block pl-[4ch] -indent-[4ch] md:pl-[8ch] md:-indent-[8ch]';
+
 // Three facts from the statements quoted under Why now, with a big number each. `was` is shown
 // struck through after the number, as a visual cue only: screen readers skip it.
 const facts = [
@@ -179,6 +206,18 @@ const facts = [
       <p class={para}>From a checkout of this repository. Scan manifests without touching a cluster:</p>
       <pre class={ui.pre}><code>cd cli &amp;&amp; go build -o ../bin/pqc-check .
 ../bin/pqc-check -f ../policy/tests/fixtures</code></pre>
+      <p class={para}>It prints each finding with its fix, then the totals. The first two of its {runHidden + 2} findings:</p>
+      {/* The severity and resource of each finding stand out; the line that marks the cut is not output. */}
+      <pre class={outputPre}><samp>{runHead.map((line) =>
+        /^(ERROR|WARNING|INFO) /.test(line) ? (
+          <span class={outputLine}><span class:list={['font-semibold', line.startsWith('ERROR') && 'text-accent']}>{line.slice(0, 8)}</span>{line.slice(8, 16)}<span class="font-semibold">{line.slice(16)}</span></span>
+        ) : line.startsWith('        ') ? (
+          <span class={outputLine}><span class="max-md:hidden">{'    '}</span>{line.slice(4)}</span>
+        ) : (
+          <span class={outputLine}>{line || ' '}</span>
+        ))}</samp><span class:list={[outputLine, 'my-[1lh] text-muted']}>... {runHidden} more findings</span><samp>{runTail.slice(1).map((line, i) => (
+          <span class:list={[outputLine, i === 1 && 'font-semibold']}>{line}</span>
+        ))}</samp></pre>
       <p class={para}>Scan the cluster in your current kubeconfig context, read-only:</p>
       <pre class={ui.pre}><code>bin/pqc-check --inspect-secrets</code></pre>
       <p class={para}>Install the Kyverno policies in audit mode (Kyverno 1.20 or newer):</p>

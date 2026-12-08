@@ -17,7 +17,8 @@ pnpm check      # types
 Guides are Markdown files in `src/content/guides/`. Frontmatter fields: `title`, `description`,
 `section` (`Context`, `Hardening` or `Tools`), `order`. The home page, references page
 and layout are in `src/pages`, `src/layouts` and `src/components`. Fonts are self-hosted through
-Fontsource, so pages make no request to a font CDN.
+Fontsource, so pages make no request to a font CDN. The `pqc-check` output in the home page's quick
+start is pasted from a real run: run the command again after changing the rules or the fixtures.
 
 ## Styles
 
