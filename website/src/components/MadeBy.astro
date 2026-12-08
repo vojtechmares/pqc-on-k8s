@@ -1,0 +1,22 @@
+---
+// Who made the site, and a way to book a call, as two cells of the footer grid: the label in the
+// label column, the credit beside it. Plain elements, not an aside: a complementary landmark inside
+// the footer landmark is flagged by accessibility checkers.
+import Arrow from './Arrow.astro';
+import * as ui from '../styles/ui.mjs';
+---
+<p class:list={[ui.mono, 'text-smoke print:text-ink']}>Made by</p>
+<div class="flex min-w-0 flex-col items-start gap-5 text-body/normal">
+  <p>
+    <a href="https://www.mares.cz" rel="noopener" class:list={[ui.footLink, 'font-bold']}>Vojtech Mares</a>, freelance SRE/platform engineer/devops guru.
+  </p>
+  <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+    <p class="text-smoke print:text-ink">Need a hand with the migration?</p>
+    {/* The red button of the site, with a light hover and focus ring, as the footer is dark. */}
+    <a
+      href="https://www.mares.cz/meeting/30min"
+      rel="noopener"
+      class="inline-flex min-h-13 items-center bg-accent px-6 text-ui font-semibold text-paper no-underline hover:bg-paper hover:text-ink focus-visible:outline-paper"
+    >Book a 30-minute call<Arrow /></a>
+  </div>
+</div>

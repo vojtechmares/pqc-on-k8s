@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import AuthorAd from '../components/AuthorAd.astro';
+import MadeBy from '../components/MadeBy.astro';
 import Arrow from '../components/Arrow.astro';
 import * as ui from '../styles/ui.mjs';
 
@@ -84,7 +84,7 @@ const footerNav = [
     <footer class="bg-ink pt-[clamp(3.5rem,7vw,6rem)] pb-10 text-paper print:bg-transparent print:text-ink">
       <div class={ui.wrap}>
         <div class:list={[ui.pageGrid, 'items-baseline gap-y-3 lg:gap-y-12']}>
-          <AuthorAd />
+          <MadeBy />
           <nav aria-label="Footer" class="max-lg:mt-9 lg:col-start-2">
             <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(8.5rem,100%),1fr))] gap-x-6 gap-y-5">
               {footerNav.map((n) => (
