@@ -29,8 +29,8 @@ const (
 )
 
 // platformRegistry covers the cluster itself: the control plane, the
-// service account issuer, webhook and aggregated API CAs, and encryption at
-// rest.
+// service account issuer, webhook and aggregated API CAs, encryption at
+// rest, and the keys that admission policies verify image signatures with.
 //
 // ClusterConfiguration, KubeletConfiguration and EncryptionConfiguration are
 // configuration files, not API resources. They are read with -f; in a
@@ -48,6 +48,12 @@ func platformRegistry() []KindSpec {
 		{Group: "kubeadm.k8s.io", Kind: "ClusterConfiguration", Controller: "kubeadm", Checks: clusterConfigurationChecks},
 		{Group: "kubelet.config.k8s.io", Kind: "KubeletConfiguration", Controller: k8s, Checks: kubeletConfigurationChecks},
 		{Group: "apiserver.config.k8s.io", Kind: "EncryptionConfiguration", Controller: k8s, Checks: encryptionConfigurationChecks},
+
+		{Group: "policies.kyverno.io", Kind: "ImageValidatingPolicy", Controller: "Kyverno", Checks: imageValidatingPolicyChecks},
+		{Group: "policies.kyverno.io", Kind: "NamespacedImageValidatingPolicy", Controller: "Kyverno", Checks: imageValidatingPolicyChecks},
+		{Group: "kyverno.io", Kind: "ClusterPolicy", Controller: "Kyverno", Checks: verifyImagesChecks},
+		{Group: "kyverno.io", Kind: "Policy", Controller: "Kyverno", Checks: verifyImagesChecks},
+		{Group: "policy.sigstore.dev", Kind: "ClusterImagePolicy", Controller: "Sigstore policy-controller", Checks: clusterImagePolicyChecks},
 	}
 }
 
@@ -491,4 +497,69 @@ func encryptionConfigurationChecks(o *unstructured.Unstructured, p Profile) []Is
 		Message:  "no entry covers secrets, so Secrets are written to etcd unencrypted, including the private keys of TLS Secrets",
 		Fix:      "add an entry for secrets whose first provider encrypts, such as kms (KMS v2)",
 	}}
+}
+
+// --- Image signature verification ---------------------------------------------
+
+func signingKeyFix(p Profile) string {
+	if p == ProfileStrict {
+		return "sign with an ECDSA P-384 key and verify with its public key. cosign generate-key-pair creates ECDSA P-256 keys"
+	}
+	return "sign with an ECDSA key (P-256 or P-384) or RSA 4096, and verify with its public key. cosign generate-key-pair creates ECDSA P-256 keys"
+}
+
+func signingKeyIssues(data, where string, p Profile, seen map[string]bool) []Issue {
+	if strings.TrimSpace(data) == "" {
+		return nil
+	}
+	return weakKeyIssues([]byte(data), where, p, RuleSigningKey,
+		"images signed with this key are admitted", signingKeyFix(p), seen)
+}
+
+func imageValidatingPolicyChecks(o *unstructured.Unstructured, p Profile) []Issue {
+	attestors, _, _ := unstructured.NestedSlice(o.Object, "spec", "attestors")
+	seen := map[string]bool{}
+	var out []Issue
+	for i, a := range attestors {
+		am := asMap(a)
+		key, _, _ := unstructured.NestedString(am, "cosign", "key", "data")
+		out = append(out, signingKeyIssues(key, fmt.Sprintf("spec.attestors[%d].cosign.key.data", i), p, seen)...)
+		certs, _, _ := unstructured.NestedString(am, "notary", "certs", "value")
+		out = append(out, signingKeyIssues(certs, fmt.Sprintf("spec.attestors[%d].notary.certs.value", i), p, seen)...)
+	}
+	return out
+}
+
+func verifyImagesChecks(o *unstructured.Unstructured, p Profile) []Issue {
+	rules, _, _ := unstructured.NestedSlice(o.Object, "spec", "rules")
+	seen := map[string]bool{}
+	var out []Issue
+	for r, rule := range rules {
+		vis, _, _ := unstructured.NestedSlice(asMap(rule), "verifyImages")
+		for v, vi := range vis {
+			attestors, _, _ := unstructured.NestedSlice(asMap(vi), "attestors")
+			for a, at := range attestors {
+				entries, _, _ := unstructured.NestedSlice(asMap(at), "entries")
+				for e, en := range entries {
+					base := fmt.Sprintf("spec.rules[%d].verifyImages[%d].attestors[%d].entries[%d]", r, v, a, e)
+					keys, _, _ := unstructured.NestedString(asMap(en), "keys", "publicKeys")
+					out = append(out, signingKeyIssues(keys, base+".keys.publicKeys", p, seen)...)
+					cert, _, _ := unstructured.NestedString(asMap(en), "certificates", "cert")
+					out = append(out, signingKeyIssues(cert, base+".certificates.cert", p, seen)...)
+				}
+			}
+		}
+	}
+	return out
+}
+
+func clusterImagePolicyChecks(o *unstructured.Unstructured, p Profile) []Issue {
+	authorities, _, _ := unstructured.NestedSlice(o.Object, "spec", "authorities")
+	seen := map[string]bool{}
+	var out []Issue
+	for i, a := range authorities {
+		key, _, _ := unstructured.NestedString(asMap(a), "key", "data")
+		out = append(out, signingKeyIssues(key, fmt.Sprintf("spec.authorities[%d].key.data", i), p, seen)...)
+	}
+	return out
 }

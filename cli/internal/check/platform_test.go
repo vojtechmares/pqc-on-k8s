@@ -282,3 +282,69 @@ func TestEncryptionConfiguration(t *testing.T) {
 		}
 	}
 }
+
+// --- Image signature verification ---------------------------------------------
+
+func TestImageSigningKeys(t *testing.T) {
+	rsa2048 := publicKeyPEM(t, rsaKey(t, 2048))
+	p256 := publicKeyPEM(t, ecKey(t, elliptic.P256()))
+	ivp := `
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata: {name: verify-images}
+spec:
+  attestors:
+    - name: legacy
+      cosign:
+        key:
+          data: |
+` + indent(rsa2048, "            ") + `
+    - name: current
+      cosign:
+        key:
+          data: |
+` + indent(p256, "            ") + `
+`
+	res := run(t, check.ProfileBaseline, ivp)
+	got := findRule(res.Findings, check.RuleSigningKey)
+	if len(got) != 1 || !strings.Contains(got[0].Message, "spec.attestors[0].cosign.key.data") {
+		t.Fatalf("baseline: want one PQC014 for the RSA 2048 key, got %+v", res.Findings)
+	}
+	if got := findRule(run(t, check.ProfileStrict, ivp).Findings, check.RuleSigningKey); len(got) != 2 {
+		t.Fatalf("strict: want PQC014 for both keys, got %+v", got)
+	}
+
+	cpol := `
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata: {name: verify-images}
+spec:
+  rules:
+    - name: verify
+      verifyImages:
+        - imageReferences: ["registry.example.com/*"]
+          attestors:
+            - entries:
+                - keys:
+                    publicKeys: |
+` + indent(rsa2048, "                      ") + `
+`
+	if got := findRule(run(t, check.ProfileBaseline, cpol).Findings, check.RuleSigningKey); len(got) != 1 {
+		t.Fatalf("ClusterPolicy: want one PQC014, got %+v", got)
+	}
+
+	cip := `
+apiVersion: policy.sigstore.dev/v1beta1
+kind: ClusterImagePolicy
+metadata: {name: signed}
+spec:
+  images: [{glob: "registry.example.com/**"}]
+  authorities:
+    - key:
+        data: |
+` + indent(rsa2048, "          ") + `
+`
+	if got := findRule(run(t, check.ProfileBaseline, cip).Findings, check.RuleSigningKey); len(got) != 1 {
+		t.Fatalf("ClusterImagePolicy: want one PQC014, got %+v", got)
+	}
+}
