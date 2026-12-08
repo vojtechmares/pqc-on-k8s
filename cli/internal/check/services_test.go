@@ -175,3 +175,63 @@ spec:
 		}
 	}
 }
+
+func TestEnvoyGatewayTLS(t *testing.T) {
+	ep := func(tls string) string {
+		return `
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata: {name: proxy, namespace: envoy-gateway-system}
+spec:
+  backendTLS:
+` + tls
+	}
+	for tls, want := range map[string]int{
+		"    maxVersion: \"1.2\"\n":                                   1,
+		"    ecdhCurves: [X25519, P-256]\n":                           1,
+		"    ecdhCurves: [X25519MLKEM768, X25519]\n":                  0,
+		"    minVersion: \"1.2\"\n    ecdhCurves: [X25519MLKEM768]\n": 0,
+	} {
+		if got := hybridFindings(t, ep(tls)); len(got) != want {
+			t.Errorf("EnvoyProxy %q: want %d PQC009, got %+v", tls, want, got)
+		}
+	}
+	ctp := `
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata: {name: web, namespace: prod}
+spec:
+  targetRefs: [{group: gateway.networking.k8s.io, kind: Gateway, name: web}]
+  tls: {ecdhCurves: [P-256]}
+`
+	got := hybridFindings(t, ctp)
+	if len(got) != 1 || !strings.Contains(got[0].Message, "from clients") {
+		t.Errorf("ClientTrafficPolicy: want one PQC009 for TLS from clients, got %+v", got)
+	}
+}
+
+func TestTraefikTLS(t *testing.T) {
+	st := `
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata: {name: backend, namespace: prod}
+spec: {serverName: backend.prod.svc, maxVersion: VersionTLS12}
+`
+	opt := `
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata: {name: default, namespace: prod}
+spec: {minVersion: VersionTLS12, curvePreferences: [X25519, CurveP256]}
+`
+	good := `
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata: {name: default, namespace: prod}
+spec: {minVersion: VersionTLS12, curvePreferences: [X25519MLKEM768, X25519]}
+`
+	for m, want := range map[string]int{st: 1, opt: 1, good: 0} {
+		if got := hybridFindings(t, m); len(got) != want {
+			t.Errorf("want %d PQC009, got %+v", want, got)
+		}
+	}
+}

@@ -8,8 +8,8 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 )
 
-// servicesRegistry covers TLS settings of load balancers, databases and message
-// brokers that rule out the hybrid post-quantum key exchange.
+// servicesRegistry covers TLS settings of load balancers, databases, message
+// brokers and gateways that rule out the hybrid post-quantum key exchange.
 // The checks report settings that are visible in the resources; the TLS
 // library a server is built with is not.
 func servicesRegistry() []KindSpec {
@@ -21,6 +21,13 @@ func servicesRegistry() []KindSpec {
 		{Group: "postgresql.cnpg.io", Kind: "Cluster", Controller: "CloudNativePG", Checks: cnpgChecks},
 		{Group: "kafka.strimzi.io", Kind: "Kafka", Controller: "Strimzi", Checks: strimziChecks},
 		{Group: "rabbitmq.com", Kind: "RabbitmqCluster", Controller: "RabbitMQ Cluster Operator", Checks: rabbitmqChecks},
+
+		{Group: "gateway.envoyproxy.io", Kind: "EnvoyProxy", Controller: "Envoy Gateway", Checks: envoyProxyChecks},
+		{Group: "gateway.envoyproxy.io", Kind: "ClientTrafficPolicy", Controller: "Envoy Gateway", Checks: clientTrafficPolicyChecks},
+		{Group: "traefik.io", Kind: "ServersTransport", Controller: "Traefik", Checks: traefikTLSChecks},
+		{Group: "traefik.io", Kind: "TLSOption", Controller: "Traefik", Checks: traefikTLSChecks},
+		{Group: "traefik.containo.us", Kind: "ServersTransport", Controller: "Traefik (legacy group)", Checks: traefikTLSChecks},
+		{Group: "traefik.containo.us", Kind: "TLSOption", Controller: "Traefik (legacy group)", Checks: traefikTLSChecks},
 	}
 }
 
@@ -190,4 +197,52 @@ func rabbitmqChecks(o *unstructured.Unstructured, _ Profile) []Issue {
 	}
 	return hybridRuledOut("spec.rabbitmq.additionalConfig limits ssl_options.versions to "+strings.Join(versions, ", ")+", without tlsv1.3, which the hybrid key exchange needs",
 		"add ssl_options.versions.N = tlsv1.3")
+}
+
+// --- Gateways: Envoy Gateway and Traefik --------------------------------------
+
+// envoyTLSIssues checks Envoy Gateway's TLSSettings, which EnvoyProxy
+// spec.backendTLS and ClientTrafficPolicy spec.tls inline.
+func envoyTLSIssues(tls map[string]interface{}, where, direction string) []Issue {
+	if tls == nil {
+		return nil
+	}
+	const fix = "allow TLS 1.3, and put X25519MLKEM768 first in ecdhCurves, keeping X25519 for clients without it, or remove ecdhCurves to use Envoy's default, which includes it from Envoy 1.40"
+	if maxV, _ := tls["maxVersion"].(string); maxV == "1.0" || maxV == "1.1" || maxV == "1.2" {
+		return hybridRuledOut(fmt.Sprintf("%s.maxVersion is %s, so TLS %s never uses the hybrid key exchange, which needs TLS 1.3", where, maxV, direction), fix)
+	}
+	if curves := stringsOf(tls["ecdhCurves"]); len(curves) > 0 && !hasHybridGroup(curves) {
+		return hybridRuledOut(fmt.Sprintf("%s.ecdhCurves is %s, with no hybrid post-quantum group, so TLS %s never negotiates one", where, strings.Join(curves, ", "), direction), fix)
+	}
+	return nil
+}
+
+func envoyProxyChecks(o *unstructured.Unstructured, _ Profile) []Issue {
+	tls, _, _ := unstructured.NestedMap(o.Object, "spec", "backendTLS")
+	return envoyTLSIssues(tls, "spec.backendTLS", "to backends")
+}
+
+func clientTrafficPolicyChecks(o *unstructured.Unstructured, _ Profile) []Issue {
+	tls, _, _ := unstructured.NestedMap(o.Object, "spec", "tls")
+	return envoyTLSIssues(tls, "spec.tls", "from clients")
+}
+
+// traefikTLSChecks covers ServersTransport (TLS to backends) and TLSOption
+// (TLS from clients). Only TLSOption has curvePreferences.
+func traefikTLSChecks(o *unstructured.Unstructured, _ Profile) []Issue {
+	direction := "to backends"
+	if o.GetKind() == "TLSOption" {
+		direction = "from clients"
+	}
+	maxV, _, _ := unstructured.NestedString(o.Object, "spec", "maxVersion")
+	if maxV == "VersionTLS10" || maxV == "VersionTLS11" || maxV == "VersionTLS12" {
+		return hybridRuledOut(fmt.Sprintf("spec.maxVersion is %s, so TLS %s never uses the hybrid key exchange, which needs TLS 1.3", maxV, direction),
+			"remove maxVersion, or set it to VersionTLS13")
+	}
+	curves, _, _ := unstructured.NestedStringSlice(o.Object, "spec", "curvePreferences")
+	if len(curves) > 0 && !hasHybridGroup(curves) {
+		return hybridRuledOut(fmt.Sprintf("spec.curvePreferences is %s, with no hybrid post-quantum group, and it replaces Go's default list, which has one", strings.Join(curves, ", ")),
+			"add X25519MLKEM768 to curvePreferences, or remove the list")
+	}
+	return nil
 }
