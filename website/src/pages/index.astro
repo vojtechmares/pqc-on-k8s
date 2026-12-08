@@ -51,7 +51,7 @@ const facts = [
 ---
 <Base
   title="PQC on Kubernetes"
-  description="Kyverno policies, a standalone CLI and practical guides to find weak TLS keys in Kubernetes and move ingress to hybrid post-quantum key exchange."
+  description="Kyverno policies, a standalone CLI and practical guides to find weak TLS keys in Kubernetes and move ingress and service mesh traffic to hybrid post-quantum key exchange."
 >
   {/* Hero: a very large title with its last words in red, then a strip of three ruled columns:
       a label, the lead with the actions, and three facts. Two columns from 64rem, three from 72rem.
@@ -66,8 +66,9 @@ const facts = [
         <div class="min-w-0 border-t-2 border-ink pt-4 lg:col-start-2 lg:row-start-1">
           <p class:list={[ui.lead, 'mb-8']}>
             Find weak certificate keys in your cluster, stop new ones from being created, and move your
-            ingress to hybrid post-quantum key exchange. Kyverno policies, a standalone Go CLI and
-            copy-paste guides for the common ingress controllers and conformant Gateway API implementations.
+            ingress and service mesh to hybrid post-quantum key exchange. Kyverno policies, a standalone
+            Go CLI and copy-paste guides for the common ingress controllers, conformant Gateway API
+            implementations and service meshes.
           </p>
           <div class={ui.btns}>
             <a class={ui.btn} href="/guides/">Read the guides<Arrow /></a>
@@ -175,7 +176,8 @@ const facts = [
           <p class="max-w-measure">
             Flag cert-manager Certificates with RSA keys of 2048 bits or less, including the silent
             default. An opt-in strict profile allows only ECDSA P-384. Annotation policies cover
-            Ingress, Gateway, HTTPRoute and the custom resources of the common ingress controllers.
+            Ingress, Gateway, HTTPRoute and the custom resources of the common ingress controllers,
+            and opt-in policies the settings of service meshes and cluster meshes.
           </p>
         </li>
         <li class={linkItem}>
@@ -186,7 +188,7 @@ const facts = [
           <p class="max-w-measure">
             The same rules as a single Go binary for clusters without Kyverno. It reads the cluster
             or manifest files, follows TLS Secret references from controller CRDs back to their
-            Certificates, and can inspect the real certificates.
+            Certificates, can inspect the real certificates, and checks mesh settings.
           </p>
         </li>
         <li class={linkItem}>
@@ -196,7 +198,10 @@ const facts = [
           </div>
           <p class="max-w-measure">
             Hybrid X25519MLKEM768 for your ingress, which is the post-quantum step you can take
-            today, plus TLS versions, cipher suites and per-controller settings.
+            today, plus TLS versions, cipher suites and per-controller settings. Separate guides cover
+            <a href="/guides/service-mesh/">service meshes</a>,
+            <a href="/guides/node-and-cluster-encryption/">encryption between nodes and clusters</a> and
+            <a href="/guides/pod-certificates/">pod certificates</a>.
           </p>
         </li>
       </ul>

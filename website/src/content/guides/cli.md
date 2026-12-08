@@ -2,7 +2,7 @@
 title: pqc-check, the standalone CLI
 description: A single Go binary that scans a cluster or manifest files for weak TLS keys in certificates, Ingresses, Gateways and ingress controller resources, and for service mesh and cluster mesh settings without post-quantum protection, without needing Kyverno.
 section: Tools
-order: 7
+order: 10
 ---
 
 ## What it does

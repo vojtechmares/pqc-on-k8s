@@ -69,8 +69,11 @@ The order matters. The first steps are cheap and the later ones depend on your v
    [hybrid key exchange](/guides/hybrid-key-exchange/).
 4. **Tighten TLS versions and cipher suites** while you are in the same configuration. See
    [TLS settings per controller](/guides/tls-settings/).
-5. **Cover what is not at the ingress.** Service mesh mTLS, internal PKI, database and message
-   broker connections, webhooks, and anything that calls out to third parties.
+5. **Cover what is not at the ingress.** Service mesh mTLS, see
+   [service mesh mTLS](/guides/service-mesh/), and encryption between nodes and clusters, see
+   [encryption between nodes and clusters](/guides/node-and-cluster-encryption/). Then internal
+   PKI, database and message broker connections, webhooks, and anything that calls out to third
+   parties.
 6. **Plan signature migration.** Post-quantum certificates depend on your CA, your clients and
    cert-manager support. cert-manager's `privateKey.algorithm` accepts only `RSA`, `ECDSA` and
    `Ed25519` today, so there is little to do here yet except to stay informed and to keep
