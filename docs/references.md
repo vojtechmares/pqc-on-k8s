@@ -177,6 +177,95 @@ and version are named.
 - [PodCertificateRequest v1](https://kubernetes.io/docs/reference/kubernetes-api/certificates/pod-certificate-request-v1/)
   (limits, and the one well-known signer, "currently unimplemented")
 
+## Kubernetes control plane and Secrets at rest
+
+- [kubeadm configuration v1beta4](https://kubernetes.io/docs/reference/config-api/kubeadm-config.v1beta4/)
+  (`encryptionAlgorithm`, `ECDSA-P384` from kubeadm 1.34), and kubeadm's `certs.go` and
+  `pki_helpers.go` at v1.34.0 (which keys use it, an existing `sa.key` is kept)
+- [kube-apiserver flags](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/)
+  (`--service-account-key-file`, `--service-account-signing-endpoint`), and the generic API server
+  `serving.go` at v1.35.0 and v1.36.0 (`--tls-curve-preferences` from 1.36)
+- [Kubelet configuration v1beta1](https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/)
+  (`tlsCurvePreferences`, "If empty, the default Go curves will be used")
+- [Kubernetes blog: post-quantum cryptography in Kubernetes](https://kubernetes.io/blog/2025/07/18/pqc-in-k8s/)
+  (Go 1.24 in Kubernetes 1.33, and the version skew example)
+- [Dynamic admission control](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)
+  (`caBundle`)
+- [cert-manager annotations](https://cert-manager.io/docs/reference/annotations/) (the cainjector
+  annotations)
+- [Encrypting confidential data at rest](https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/)
+  and [KMS provider](https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/) (providers,
+  key sizes, KMS v1 deprecated since 1.28 and disabled by default since 1.29)
+- Managed clusters: [Amazon EKS envelope encryption](https://docs.aws.amazon.com/eks/latest/userguide/envelope-encryption.html),
+  [AKS KMS data encryption](https://learn.microsoft.com/en-us/azure/aks/use-kms-etcd-encryption) and
+  [GKE application-layer secrets encryption](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/encrypting-secrets)
+
+## Kubernetes distributions
+
+Read on 2026-12-08 at the release tags named.
+
+- K3s v1.37.3+k3s1: `pkg/daemons/control/deps/deps.go` and Rancher dynamiclistener's `cert`
+  package (ECDSA P-256 CAs, RSA 2048 `service.key`), `pkg/cli/server/server.go` (default TLS 1.2
+  cipher suites), `pkg/executor/embed/embed.go` (the API server runs in process),
+  `contrib/util/generate-custom-ca-certs.sh`, the [README](https://github.com/k3s-io/k3s/blob/v1.37.3%2Bk3s1/README.md),
+  and the documentation on [certificates](https://docs.k3s.io/cli/certificate),
+  [configuration](https://docs.k3s.io/installation/configuration) and
+  [secrets encryption](https://docs.k3s.io/security/secrets-encryption)
+- RKE2 v1.37.3+rke2r1: `pkg/rke2/rke2.go` (secrets encryption always on) and
+  `pkg/podtemplate/spec.go` (static Pod command), and the documentation on
+  [certificates](https://docs.rke2.io/security/certificates),
+  [configuration](https://docs.rke2.io/install/configuration),
+  [secrets encryption](https://docs.rke2.io/security/secrets_encryption) and
+  [architecture](https://docs.rke2.io/architecture) (static Pods in `agent/pod-manifests`)
+- Talos Linux v1.14.7: `pkg/machinery/config/generate/secrets/ca.go` and `bundle.go` (ECDSA P-256
+  CAs, RSA 4096 service account key), `internal/app/machined/pkg/controllers/k8s/control_plane_final.go`
+  (TLS 1.3 minimum, flags that cannot be overridden), `kubelet_spec.go`, the encryption
+  configuration template, siderolabs/crypto v0.6.5, and the documentation on
+  [CA rotation](https://docs.siderolabs.com/talos/v1.14/security/ca-rotation),
+  [what's new in 1.14](https://docs.siderolabs.com/talos/v1.14/getting-started/what's-new-in-talos)
+  and the `KubeAPIServerConfig`, `KubeletConfig`, `KubeEtcdEncryptionConfig`,
+  `KubeAPIServerCAConfig`, `KubeAggregatorCAConfig` and `KubeServiceAccountConfig` references
+- k0s v1.37.3+k0s.0: `pkg/certificate/manager.go` (RSA 2048, existing files kept),
+  `pkg/component/controller/apiserver.go` (TLS 1.2 minimum and cipher suites, a supervised
+  process), `workerconfig/reconciler.go` and `pkg/component/worker/config/config.go` (worker
+  profile ConfigMaps), `clusterconfig_types.go` (`spec.api` stripped from the cluster copy), and
+  the documentation on [custom CAs](https://docs.k0sproject.io/v1.37.3+k0s.0/custom-ca/),
+  [replacing the CAs](https://docs.k0sproject.io/v1.37.3+k0s.0/troubleshooting/certificate-authorities/),
+  [configuration](https://docs.k0sproject.io/v1.37.3+k0s.0/configuration/) and
+  [dynamic configuration](https://docs.k0sproject.io/v1.37.3+k0s.0/dynamic-configuration/)
+- [Kubernetes: service accounts admin](https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/)
+  (the `kube-root-ca.crt` ConfigMap "contains a bundle of certificate authority data")
+
+## Load balancers, databases, backends and image signing
+
+- [Elastic Load Balancing security policies](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html)
+  ("Security policies with PQ in their names offer hybrid post-quantum key exchange"), and the
+  AWS Load Balancer Controller v3.7.1 annotations, `configurations.md` (`--default-ssl-policy`),
+  `IngressClassParams` type and `LoadBalancerConfiguration` CRD
+- [Azure Application Gateway for Containers TLS policy](https://learn.microsoft.com/en-us/azure/application-gateway/for-containers/tls-policy)
+  (curves P-384 and P-256 only); GKE [Ingress configuration](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/ingress-configuration)
+  and [Gateway resources](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/configure-gateway-resources)
+  (`sslPolicy`)
+- [PostgreSQL 18 connection settings](https://www.postgresql.org/docs/18/runtime-config-connection.html)
+  (`ssl_groups` default `X25519:prime256v1`), [CloudNativePG PostgreSQL configuration](https://cloudnative-pg.io/docs/1.30/postgresql_conf/),
+  and CloudNativePG `pkg/certs/certs.go` at v1.30.2 (ECDSA P-256)
+- [OpenSSL release notes](https://github.com/openssl/openssl/blob/master/NEWS.md) (3.5 prefers
+  hybrid groups)
+- [JEP 527](https://openjdk.org/jeps/527) (hybrid key exchange in JDK 27),
+  [Strimzi configuration](https://strimzi.io/docs/operators/latest/configuring.html) and the
+  [RabbitMQ TLS guide](https://www.rabbitmq.com/docs/ssl)
+- [Redis TLS](https://redis.io/docs/latest/operate/oss_and_stack/management/security/encryption/)
+  (`tls-groups` from 8.12) and [Valkey TLS](https://valkey.io/topics/tls/)
+- Envoy Gateway v1.10.0 `tls_types.go` and `envoyproxy_types.go` (`backendTLS`, `ecdhCurves`),
+  Traefik's `ServersTransport` CRD, [NGINX proxy module](https://nginx.org/en/docs/http/ngx_http_proxy_module.html),
+  [Contour compatibility matrix](https://projectcontour.io/resources/compatibility-matrix/) and
+  Kong's [`.requirements` at 3.9.5](https://github.com/Kong/kong/blob/3.9.5/.requirements)
+- cosign v3.1.6 `pkg/cosign/keys.go` (ECDSA P-256), the
+  [Fulcio certificate specification](https://github.com/sigstore/fulcio/blob/main/docs/certificate-specification.md),
+  the [Notary signature specification](https://github.com/notaryproject/specifications/blob/main/specs/signature-specification.md),
+  [Sigstore: post-quantum](https://blog.sigstore.dev/post-quantum-2025/), and the Kyverno v1.20.0
+  `ImageValidatingPolicy` and `ClusterPolicy` CRDs
+
 Public manifest counts come from [GitHub code search](https://docs.github.com/en/search-github/searching-on-github/searching-code),
 read on 2026-12-07 and repeatable with [`manifest-evidence.py`](manifest-evidence.py).
 

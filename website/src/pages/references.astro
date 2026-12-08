@@ -156,11 +156,70 @@ const groups: { heading: string; refs: Ref[] }[] = [
       { title: 'Kubernetes: PodCertificateRequest v1', url: 'https://kubernetes.io/docs/reference/kubernetes-api/certificates/pod-certificate-request-v1/', note: 'The request, its limits, and the one well-known signer, which is unimplemented.' },
     ],
   },
+  {
+    heading: 'Kubernetes control plane and Secrets at rest',
+    refs: [
+      { title: 'kubeadm configuration v1beta4', url: 'https://kubernetes.io/docs/reference/config-api/kubeadm-config.v1beta4/', note: 'encryptionAlgorithm, with ECDSA-P384 from kubeadm 1.34.' },
+      { title: 'kube-apiserver flags', url: 'https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/', note: 'Service account key flags, and --tls-curve-preferences from Kubernetes 1.36.' },
+      { title: 'Kubelet configuration v1beta1', url: 'https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/', note: 'tlsCurvePreferences: "If empty, the default Go curves will be used".' },
+      { title: 'Kubernetes blog: post-quantum cryptography in Kubernetes', url: 'https://kubernetes.io/blog/2025/07/18/pqc-in-k8s/', note: 'Go 1.24 in Kubernetes 1.33, and how version skew loses the hybrid key exchange.' },
+      { title: 'Kubernetes: dynamic admission control', url: 'https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/', note: 'The caBundle of webhooks.' },
+      { title: 'Kubernetes: encrypting confidential data at rest', url: 'https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/', note: 'Providers, key sizes, and the first provider encrypts.' },
+      { title: 'Kubernetes: KMS provider', url: 'https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/', note: 'KMS v1 deprecated since 1.28 and disabled by default since 1.29.' },
+      { title: 'Amazon EKS: default envelope encryption', url: 'https://docs.aws.amazon.com/eks/latest/userguide/envelope-encryption.html', note: 'KMS v2 for clusters on Kubernetes 1.28 or later.' },
+      { title: 'AKS: KMS data encryption', url: 'https://learn.microsoft.com/en-us/azure/aks/use-kms-etcd-encryption', note: 'Always on for new clusters on Kubernetes 1.37 or later.' },
+      { title: 'GKE: application-layer secrets encryption', url: 'https://docs.cloud.google.com/kubernetes-engine/docs/how-to/encrypting-secrets', note: 'Default encryption at rest, and the optional extra layer.' },
+    ],
+  },
+  {
+    heading: 'Kubernetes distributions',
+    refs: [
+      { title: 'K3s: certificate management', url: 'https://docs.k3s.io/cli/certificate', note: 'Custom CA files, rotate-ca, and rotating the service account key alone.' },
+      { title: 'K3s: configuration', url: 'https://docs.k3s.io/installation/configuration', note: 'config.yaml, and kubelet configuration drop-in files.' },
+      { title: 'K3s: secrets encryption', url: 'https://docs.k3s.io/security/secrets-encryption', note: 'Off unless --secrets-encryption, aescbc or secretbox.' },
+      { title: 'K3s control plane dependencies, v1.37.3+k3s1', url: 'https://github.com/k3s-io/k3s/blob/v1.37.3%2Bk3s1/pkg/daemons/control/deps/deps.go', note: 'ECDSA P-256 CAs and an RSA 2048 service account key.' },
+      { title: 'RKE2: certificate management', url: 'https://docs.rke2.io/security/certificates', note: 'The same custom CA and rotation steps as K3s.' },
+      { title: 'RKE2: configuration', url: 'https://docs.rke2.io/install/configuration', note: 'config.yaml, and kubelet configuration drop-in files.' },
+      { title: 'RKE2: secrets encryption', url: 'https://docs.rke2.io/security/secrets_encryption', note: 'aescbc by default, secretbox as an option.' },
+      { title: 'RKE2: architecture', url: 'https://docs.rke2.io/architecture', note: 'The control plane runs as static Pods.' },
+      { title: 'Talos Linux secrets generation, v1.14.7', url: 'https://github.com/siderolabs/talos/blob/v1.14.7/pkg/machinery/config/generate/secrets/bundle.go', note: 'RSA 4096 service account key, and why it is RSA.' },
+      { title: 'Talos Linux: CA rotation', url: 'https://docs.siderolabs.com/talos/v1.14/security/ca-rotation', note: 'talosctl rotate-ca and what it leaves to you.' },
+      { title: 'Talos Linux: KubeEtcdEncryptionConfig', url: 'https://docs.siderolabs.com/talos/v1.14/reference/configuration/kubernetes/kubeetcdencryptionconfig', note: 'The Talos 1.14 document for encryption at rest.' },
+      { title: 'Talos Linux: what is new in 1.14', url: "https://docs.siderolabs.com/talos/v1.14/getting-started/what's-new-in-talos", note: 'The configuration documents that replace the v1alpha1 fields.' },
+      { title: 'k0s certificate manager, v1.37.3+k0s.0', url: 'https://github.com/k0sproject/k0s/blob/v1.37.3%2Bk0s.0/pkg/certificate/manager.go', note: 'RSA 2048 keys, and existing files kept.' },
+      { title: 'k0s: custom CA', url: 'https://docs.k0sproject.io/v1.37.3+k0s.0/custom-ca/', note: 'Placing your own CA and service account key before the first start.' },
+      { title: 'k0s: replacing the CAs', url: 'https://docs.k0sproject.io/v1.37.3+k0s.0/troubleshooting/certificate-authorities/', note: 'A manual process.' },
+      { title: 'k0s: configuration', url: 'https://docs.k0sproject.io/v1.37.3+k0s.0/configuration/', note: 'extraArgs and worker profiles.' },
+      { title: 'k0s: dynamic configuration', url: 'https://docs.k0sproject.io/v1.37.3+k0s.0/dynamic-configuration/', note: 'spec.api and spec.storage are not reconciled from the cluster.' },
+    ],
+  },
+  {
+    heading: 'Load balancers, databases, backends and image signing',
+    refs: [
+      { title: 'Elastic Load Balancing security policies', url: 'https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html', note: '"Security policies with PQ in their names offer hybrid post-quantum key exchange."' },
+      { title: 'AWS Load Balancer Controller', url: 'https://kubernetes-sigs.github.io/aws-load-balancer-controller/', note: 'ssl-policy annotations and --default-ssl-policy, ELBSecurityPolicy-2016-08 by default.' },
+      { title: 'Azure Application Gateway for Containers TLS policy', url: 'https://learn.microsoft.com/en-us/azure/application-gateway/for-containers/tls-policy', note: 'Curves P-384 and P-256 only.' },
+      { title: 'GKE: Gateway resources', url: 'https://docs.cloud.google.com/kubernetes-engine/docs/how-to/configure-gateway-resources', note: 'GCPGatewayPolicy sslPolicy.' },
+      { title: 'PostgreSQL 18 connection settings', url: 'https://www.postgresql.org/docs/18/runtime-config-connection.html', note: 'ssl_groups, X25519:prime256v1 by default.' },
+      { title: 'CloudNativePG PostgreSQL configuration', url: 'https://cloudnative-pg.io/docs/1.30/postgresql_conf/', note: 'Default and fixed parameters.' },
+      { title: 'OpenSSL release notes', url: 'https://github.com/openssl/openssl/blob/master/NEWS.md', note: 'OpenSSL 3.5 prefers hybrid groups by default.' },
+      { title: 'JEP 527', url: 'https://openjdk.org/jeps/527', note: 'Hybrid key exchange for TLS 1.3 in JDK 27.' },
+      { title: 'Strimzi configuration', url: 'https://strimzi.io/docs/operators/latest/configuring.html', note: 'Which ssl settings spec.kafka.config forwards.' },
+      { title: 'RabbitMQ TLS', url: 'https://www.rabbitmq.com/docs/ssl', note: 'ssl_options.versions.' },
+      { title: 'Redis TLS', url: 'https://redis.io/docs/latest/operate/oss_and_stack/management/security/encryption/', note: 'tls-groups from Redis 8.12.' },
+      { title: 'Valkey TLS', url: 'https://valkey.io/topics/tls/', note: 'OpenSSL defaults, no group setting.' },
+      { title: 'NGINX proxy module', url: 'https://nginx.org/en/docs/http/ngx_http_proxy_module.html', note: 'proxy_ssl_protocols and proxy_ssl_conf_command.' },
+      { title: 'Contour compatibility matrix', url: 'https://projectcontour.io/resources/compatibility-matrix/', note: 'Contour 1.33.8 with Envoy 1.38.9.' },
+      { title: 'Fulcio certificate specification', url: 'https://github.com/sigstore/fulcio/blob/main/docs/certificate-specification.md', note: 'Key types, and experimental ML-DSA certificates.' },
+      { title: 'Notary signature specification', url: 'https://github.com/notaryproject/specifications/blob/main/specs/signature-specification.md', note: 'RSA and ECDSA only.' },
+      { title: 'Sigstore: post-quantum', url: 'https://blog.sigstore.dev/post-quantum-2025/', note: 'The project\'s plans for post-quantum signatures.' },
+    ],
+  },
 ];
 ---
 <Base
   title="References"
-  description="Primary sources used by this site: the CISA, NSA and ONCD joint statement, the Anthropic and OpenAI statements, NIST standards, cert-manager, Kyverno, ingress controller, service mesh and Kubernetes documentation."
+  description="Primary sources used by this site: the CISA, NSA and ONCD joint statement, the Anthropic and OpenAI statements, NIST standards, cert-manager, Kyverno, ingress controller, service mesh, Kubernetes, cloud, database and signing documentation."
 >
   <div class:list={[ui.wrap, ui.page]}>
     <header class={ui.pageHead}>
