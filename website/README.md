@@ -8,6 +8,7 @@ pnpm install
 pnpm dev        # http://localhost:4321
 pnpm build      # static output in dist/
 pnpm preview
+pnpm lint       # accessibility lint of the .astro templates
 pnpm check      # types
 ```
 
@@ -65,3 +66,6 @@ works) and a Redirect Rule from `pqc-on-k8s.dev/*` to `https://www.pqc-on-k8s.de
   processor does not run rehype plugins. `plugins/rehype-table-regions.mjs` needs it: it wraps each
   table in a focusable, labelled scroll region and adds line break hints to code inside tables. So
   does `plugins/rehype-prose-classes.mjs`, which runs after it.
+- `pnpm lint` uses ESLint with `eslint-plugin-astro`. oxlint was tried first and does not read the
+  markup of `.astro` files, only their script part, so it flags nothing in a template.
+  The lint covers the templates. The Markdown guides are checked on the rendered pages with axe-core.

@@ -14,4 +14,4 @@ build-cli:
 	cd cli && go build -trimpath -ldflags "-s -w -X main.version=$$(git describe --tags --always --dirty 2>/dev/null || echo dev)" -o ../bin/pqc-check .
 
 website:
-	cd website && pnpm install --frozen-lockfile && pnpm build
+	cd website && pnpm install --frozen-lockfile && pnpm lint && pnpm build
