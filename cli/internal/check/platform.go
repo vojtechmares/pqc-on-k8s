@@ -11,6 +11,7 @@ import (
 	"encoding/pem"
 	"fmt"
 	"math/big"
+	"path"
 	"slices"
 	"strings"
 
@@ -28,12 +29,13 @@ const (
 )
 
 // platformRegistry covers the cluster itself: the control plane, the
-// service account issuer, and webhook and aggregated API CAs.
+// service account issuer, webhook and aggregated API CAs, and encryption at
+// rest.
 //
-// ClusterConfiguration and KubeletConfiguration are configuration files, not
-// API resources. They are read with -f; in a cluster, kubeadm's copies in the
-// kubeadm-config and kubelet-config ConfigMaps are checked instead (see
-// configMapChecks).
+// ClusterConfiguration, KubeletConfiguration and EncryptionConfiguration are
+// configuration files, not API resources. They are read with -f; in a
+// cluster, kubeadm's copies in the kubeadm-config and kubelet-config
+// ConfigMaps are checked instead (see configMapChecks).
 func platformRegistry() []KindSpec {
 	const k8s = "Kubernetes"
 	return []KindSpec{
@@ -45,6 +47,7 @@ func platformRegistry() []KindSpec {
 
 		{Group: "kubeadm.k8s.io", Kind: "ClusterConfiguration", Controller: "kubeadm", Checks: clusterConfigurationChecks},
 		{Group: "kubelet.config.k8s.io", Kind: "KubeletConfiguration", Controller: k8s, Checks: kubeletConfigurationChecks},
+		{Group: "apiserver.config.k8s.io", Kind: "EncryptionConfiguration", Controller: k8s, Checks: encryptionConfigurationChecks},
 	}
 }
 
@@ -392,9 +395,10 @@ func curveFlagIssues(where, value string) []Issue {
 	}}
 }
 
-// controlPlaneIssues checks the command lines of Kubernetes components for
-// --tls-curve-preferences (kube-apiserver, the controller manager and the
-// scheduler share it from Kubernetes 1.36).
+// controlPlaneIssues checks the command lines of Kubernetes components:
+// --tls-curve-preferences on any of them (kube-apiserver, the controller
+// manager and the scheduler share it from Kubernetes 1.36), and whether the
+// API server encrypts Secrets at rest.
 func controlPlaneIssues(spec map[string]interface{}, specPath string) []Issue {
 	containers, _ := spec["containers"].([]interface{})
 	var out []Issue
@@ -407,6 +411,84 @@ func controlPlaneIssues(spec map[string]interface{}, specPath string) []Issue {
 		if v, ok := flagValue(args, "tls-curve-preferences"); ok {
 			out = append(out, curveFlagIssues(where+": --tls-curve-preferences", v)...)
 		}
+		if len(command) > 0 && path.Base(command[0]) == "kube-apiserver" {
+			if _, ok := flagValue(args, "encryption-provider-config"); !ok {
+				out = append(out, Issue{
+					Rule:     RuleAtRest,
+					Severity: SeverityWarning,
+					Message: where + ": kube-apiserver runs without --encryption-provider-config, so it stores Secrets in etcd unencrypted, " +
+						"including the private keys of TLS Secrets. Anyone who reads etcd or a backup of it gets them",
+					Fix: "write an EncryptionConfiguration whose first provider for secrets is not identity, and pass it with --encryption-provider-config. " +
+						"The kms provider (KMS v2) keeps the key outside the cluster",
+				})
+			}
+		}
 	}
 	return out
+}
+
+// --- Encryption at rest ------------------------------------------------------
+
+// coversSecrets reports whether an EncryptionConfiguration entry applies to
+// Secrets: by name, or through the core group or global wildcard.
+func coversSecrets(resources []string) bool {
+	for _, r := range resources {
+		if r == "secrets" || r == "*." || r == "*.*" {
+			return true
+		}
+	}
+	return false
+}
+
+func encryptionConfigurationChecks(o *unstructured.Unstructured, p Profile) []Issue {
+	entries, _, _ := unstructured.NestedSlice(o.Object, "resources")
+	for i, e := range entries {
+		em := asMap(e)
+		if !coversSecrets(stringsOf(em["resources"])) {
+			continue
+		}
+		// The first entry that covers Secrets decides, and its first
+		// provider encrypts what is written.
+		providers, _ := em["providers"].([]interface{})
+		if len(providers) == 0 {
+			return nil
+		}
+		where := fmt.Sprintf("resources[%d].providers[0]", i)
+		first := asMap(providers[0])
+		if _, ok := first["identity"]; ok {
+			return []Issue{{
+				Rule:     RuleAtRest,
+				Severity: SeverityWarning,
+				Message:  where + " is identity, so Secrets are written to etcd unencrypted, including the private keys of TLS Secrets",
+				Fix:      "put an encrypting provider first, such as kms (KMS v2), and keep identity after it only while existing data is rewritten",
+			}}
+		}
+		if p != ProfileStrict {
+			return nil
+		}
+		for _, name := range []string{"aesgcm", "aescbc"} {
+			keys, _, _ := unstructured.NestedSlice(first, name, "keys")
+			if len(keys) == 0 {
+				continue
+			}
+			secret, _ := asMap(keys[0])["secret"].(string)
+			b, err := base64.StdEncoding.DecodeString(strings.TrimSpace(secret))
+			if err != nil || len(b) >= 32 {
+				return nil
+			}
+			return []Issue{{
+				Rule:     RuleAtRest,
+				Severity: SeverityWarning,
+				Message:  fmt.Sprintf("%s is %s with a %d byte key (AES-%d); the strict profile asks for 32 byte keys (AES-256), as CNSA 2.0 does", where, name, len(b), len(b)*8),
+				Fix:      "add a new first key of 32 random bytes and rewrite the Secrets, or move to the kms provider",
+			}}
+		}
+		return nil
+	}
+	return []Issue{{
+		Rule:     RuleAtRest,
+		Severity: SeverityWarning,
+		Message:  "no entry covers secrets, so Secrets are written to etcd unencrypted, including the private keys of TLS Secrets",
+		Fix:      "add an entry for secrets whose first provider encrypts, such as kms (KMS v2)",
+	}}
 }

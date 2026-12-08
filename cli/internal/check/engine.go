@@ -60,6 +60,7 @@ const (
 	RuleClassicalTunnel   = "PQC010" // node or cluster encryption with a classical key exchange only
 	RuleWorkloadKey       = "PQC011" // workload certificates get a weak key
 	RuleClusterKey        = "PQC012" // control plane, service account or webhook CA key is weak
+	RuleAtRest            = "PQC013" // Secrets are not encrypted at rest, or with a short key
 )
 
 // Finding is one problem found on one resource.

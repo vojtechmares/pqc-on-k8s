@@ -229,6 +229,21 @@ spec:
 `
 }
 
+func TestAPIServerEncryptionAtRest(t *testing.T) {
+	res := run(t, check.ProfileBaseline, apiServerPod())
+	if got := findRule(res.Findings, check.RuleAtRest); res.Scanned != 1 || len(got) != 1 {
+		t.Fatalf("want the mirror Pod scanned and one PQC013, got scanned=%d %+v", res.Scanned, res.Findings)
+	}
+	for _, flags := range [][]string{
+		{"--encryption-provider-config=/etc/kubernetes/enc/config.yaml"},
+		{"--encryption-provider-config", "/etc/kubernetes/enc/config.yaml"},
+	} {
+		if res := run(t, check.ProfileBaseline, apiServerPod(flags...)); len(res.Findings) != 0 {
+			t.Errorf("%v: want no findings, got %+v", flags, res.Findings)
+		}
+	}
+}
+
 func TestControlPlaneCurvePreferences(t *testing.T) {
 	enc := "--encryption-provider-config=/etc/kubernetes/enc/config.yaml"
 	if got := findRule(run(t, check.ProfileBaseline, apiServerPod(enc, "--tls-curve-preferences=23,29")).Findings, check.RuleHybridRuledOut); len(got) != 1 {
@@ -236,5 +251,34 @@ func TestControlPlaneCurvePreferences(t *testing.T) {
 	}
 	if res := run(t, check.ProfileBaseline, apiServerPod(enc, "--tls-curve-preferences=4588,29")); len(res.Findings) != 0 {
 		t.Errorf("want no findings with X25519MLKEM768 in the list, got %+v", res.Findings)
+	}
+}
+
+// --- Encryption at rest --------------------------------------------------------
+
+func TestEncryptionConfiguration(t *testing.T) {
+	key16 := base64.StdEncoding.EncodeToString(make([]byte, 16))
+	key32 := base64.StdEncoding.EncodeToString(make([]byte, 32))
+	cfg := func(resources, providers string) string {
+		return "apiVersion: apiserver.config.k8s.io/v1\nkind: EncryptionConfiguration\nresources:\n  - resources: " + resources + "\n    providers:\n" + providers
+	}
+	aescbc := func(k string) string {
+		return "      - aescbc: {keys: [{name: key1, secret: " + k + "}]}\n      - identity: {}\n"
+	}
+	for _, tc := range []struct {
+		name, manifest   string
+		baseline, strict int
+	}{
+		{"identity first", cfg("[secrets]", "      - identity: {}\n"+aescbc(key32)), 1, 1},
+		{"AES-128", cfg("[secrets]", aescbc(key16)), 0, 1},
+		{"AES-256", cfg("[secrets]", aescbc(key32)), 0, 0},
+		{"kms", cfg("['*.']", "      - kms: {apiVersion: v2, name: vault, endpoint: unix:///var/run/kms.sock}\n"), 0, 0},
+		{"no entry for secrets", cfg("[configmaps]", aescbc(key32)), 1, 1},
+	} {
+		for p, want := range map[check.Profile]int{check.ProfileBaseline: tc.baseline, check.ProfileStrict: tc.strict} {
+			if got := findRule(run(t, p, tc.manifest).Findings, check.RuleAtRest); len(got) != want {
+				t.Errorf("%s %s: want %d PQC013, got %+v", tc.name, p, want, got)
+			}
+		}
 	}
 }
