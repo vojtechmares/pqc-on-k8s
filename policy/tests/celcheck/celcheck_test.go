@@ -24,9 +24,10 @@ const (
 )
 
 type rule struct {
-	APIGroups   []string `json:"apiGroups"`
-	APIVersions []string `json:"apiVersions"`
-	Resources   []string `json:"resources"`
+	APIGroups     []string `json:"apiGroups"`
+	APIVersions   []string `json:"apiVersions"`
+	Resources     []string `json:"resources"`
+	ResourceNames []string `json:"resourceNames"`
 }
 
 type named struct {
@@ -110,15 +111,23 @@ var resourceOf = map[string]string{
 	"VirtualServer": "virtualservers", "Host": "hosts", "TCPIngress": "tcpingresses", "TLSContext": "tlscontexts", "Pomerium": "pomerium",
 	"Listener": "listeners", "TLSProfile": "tlsprofiles", "HostRule": "hostrules", "RouteGroup": "routegroups",
 	"CiliumNetworkPolicy": "ciliumnetworkpolicies", "CiliumClusterwideNetworkPolicy": "ciliumclusterwidenetworkpolicies",
+	"Pod": "pods", "Deployment": "deployments", "StatefulSet": "statefulsets", "DaemonSet": "daemonsets",
+	"ReplicaSet": "replicasets", "Job": "jobs", "CronJob": "cronjobs", "Namespace": "namespaces", "ConfigMap": "configmaps",
+	"PeerAuthentication": "peerauthentications", "DestinationRule": "destinationrules",
+	"Mesh": "meshes", "ProxyDefaults": "proxydefaults", "ServiceDefaults": "servicedefaults", "MeshTLS": "meshtlses",
+	"FelixConfiguration": "felixconfigurations", "Submariner": "submariners",
 }
 
-func (p *policy) matches(apiVersion, kind string) bool {
+func (p *policy) matches(apiVersion, kind, name string) bool {
 	group, version := "", apiVersion
 	if i := strings.Index(apiVersion, "/"); i >= 0 {
 		group, version = apiVersion[:i], apiVersion[i+1:]
 	}
 	res := resourceOf[kind]
 	for _, r := range p.Spec.MatchConstraints.ResourceRules {
+		if len(r.ResourceNames) > 0 && !contains(r.ResourceNames, name) {
+			continue
+		}
 		if contains(r.APIGroups, group) && contains(r.APIVersions, version) && contains(r.Resources, res) {
 			return true
 		}
@@ -255,6 +264,11 @@ func TestPoliciesAgainstFixtures(t *testing.T) {
 			t.Fatal(err)
 		}
 		apiVersion, _ := obj["apiVersion"].(string)
+		meta, _ := obj["metadata"].(map[string]interface{})
+		name, _ := meta["name"].(string)
+		if _, ok := resourceOf[c.Kind]; !ok {
+			t.Fatalf("%s: kind %s is missing from resourceOf", c.File, c.Kind)
+		}
 
 		for _, numbers := range []string{"float64", "int64"} {
 			object := obj
@@ -269,7 +283,7 @@ func TestPoliciesAgainstFixtures(t *testing.T) {
 				t.Run(fmt.Sprintf("%s/%s/%s", strings.TrimSuffix(filepath.Base(c.File), ".yaml"), profile, numbers), func(t *testing.T) {
 					got, applied := "pass", 0
 					for _, p := range profilePolicies(policies, strict) {
-						if !p.matches(apiVersion, c.Kind) {
+						if !p.matches(apiVersion, c.Kind, name) {
 							continue
 						}
 						pass, didApply, err := p.allows(env, object)
