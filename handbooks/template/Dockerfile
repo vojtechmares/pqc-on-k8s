@@ -36,7 +36,11 @@ RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements.txt && rm /
 
 # The website's fonts, Inter, Inter Tight and IBM Plex Mono, from the same Fontsource project the
 # website installs them from. The website uses the variable fonts; the PDFs use the static weights,
-# one file per weight. The hashes are the npm registry's sha512 integrity values, in hex.
+# one file per weight. The latin subset of each, and for Inter also latin-ext, as the website does,
+# for the author's name (ě, š). merge-fonts.py joins Inter's two subsets into one file per weight,
+# as WeasyPrint draws the wrong glyphs from a family split over two files. The hashes are the npm
+# registry's sha512 integrity values, in hex.
+COPY merge-fonts.py /usr/local/bin/merge-fonts.py
 ARG INTER_VERSION=5.3.1
 ARG INTER_SHA512=45a5023a5b5509c1edd7448ee912b9fbddebf937d092f82a64d7adced77111f1306fffa72cd1ab0ebc832a0de089a0efe70e5bf632f7586161e0f2015078511f
 ARG INTER_TIGHT_VERSION=5.3.1
@@ -56,9 +60,16 @@ RUN set -eu; \
       shift 3; \
       for style in "$@"; do cp "/tmp/font/package/files/$name-latin-$style.woff2" /opt/handbook-fonts/; done; \
     }; \
-    fetch inter "$INTER_VERSION" "$INTER_SHA512" 400-normal 400-italic 600-normal 700-normal; \
+    fetch inter "$INTER_VERSION" "$INTER_SHA512" 400-normal 400-italic 600-normal 700-normal \
+      ext-400-normal ext-400-italic ext-600-normal ext-700-normal; \
     fetch inter-tight "$INTER_TIGHT_VERSION" "$INTER_TIGHT_SHA512" 700-normal 800-normal; \
     fetch ibm-plex-mono "$PLEX_MONO_VERSION" "$PLEX_MONO_SHA512" 400-normal 600-normal; \
+    cd /opt/handbook-fonts; \
+    for style in 400-normal 400-italic 600-normal 700-normal; do \
+      python3 -I /usr/local/bin/merge-fonts.py "inter-$style.ttf" \
+        "inter-latin-$style.woff2" "inter-latin-ext-$style.woff2"; \
+      rm "inter-latin-$style.woff2" "inter-latin-ext-$style.woff2"; \
+    done; \
     rm -rf /tmp/font.tgz /tmp/font; \
     ls /opt/handbook-fonts
 

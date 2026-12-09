@@ -13,7 +13,7 @@ go further than a handbook has room for and link every source they use. The
 
 :::: author-card
 ::: bio
-The website and this handbook are made by [Vojtech Mares](https://www.mares.cz), freelance
+The website and this handbook are made by [Vojtěch Mareš](https://www.mares.cz), freelance
 SRE/platform engineer/devops guru.
 
 Need a hand with the migration? Book a 30-minute call at

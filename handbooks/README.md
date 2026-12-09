@@ -29,7 +29,9 @@ repository mounted and as your own user. From the repository root, `make handboo
 
 The image pins every tool and checks it against a hash: pandoc 3.14 from its GitHub release,
 WeasyPrint 70.0 and segno from `template/requirements.txt`, and the website's fonts (Inter, Inter
-Tight and IBM Plex Mono) from Fontsource on npm. To change a Python version, edit
+Tight and IBM Plex Mono) from Fontsource on npm. Inter's latin and latin-ext subsets, the second
+for the author's name, are merged into one file per weight by `template/merge-fonts.py`, because
+WeasyPrint draws the wrong glyphs from a family split over two files. To change a Python version, edit
 `template/requirements.in` and lock it again:
 
 ```sh

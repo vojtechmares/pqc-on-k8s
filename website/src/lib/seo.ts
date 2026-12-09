@@ -7,7 +7,7 @@ export const SITE = 'https://www.pqc-on-k8s.dev';
 export const SITE_NAME = 'PQC on Kubernetes';
 export const SHORT_NAME = 'PQC on K8s';
 export const REPO = 'https://github.com/vojtechmares/pqc-on-k8s';
-const AUTHOR = { name: 'Vojtech Mares', url: 'https://www.mares.cz' };
+const AUTHOR = { name: 'Vojtěch Mareš', url: 'https://www.mares.cz' };
 export const HOME_DESCRIPTION =
   'Kyverno policies, a standalone CLI and guides to find weak TLS keys in Kubernetes and move ingress and mesh traffic to hybrid post-quantum key exchange.';
 
