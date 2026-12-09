@@ -266,6 +266,25 @@ Read on 2026-12-08 at the release tags named.
   [Sigstore: post-quantum](https://blog.sigstore.dev/post-quantum-2025/), and the Kyverno v1.20.0
   `ImageValidatingPolicy` and `ClusterPolicy` CRDs
 
+## Agent skills
+
+- [Agent Skills specification](https://agentskills.io/specification): the `SKILL.md` frontmatter
+  (`name` must match the directory, `description` up to 1024 characters), the `scripts/` and
+  `references/` directories, and "Keep your main `SKILL.md` under 500 lines"
+- [The `skills` CLI](https://github.com/vercel-labs/skills): `npx skills add`, the `--skill`, `-a`
+  and `-g` flags, and `docs/creating-skills.md` on where it looks. Its "Skill Discovery" section
+  lists `skills/` among the standard locations, which is why the skill is in
+  `skills/pqc-k8s-readiness`. Checked with `npx skills@latest add <path> --list` on 2026-12-08: it
+  finds `pqc-k8s-readiness` and nothing else. The README lists Claude Code, Codex, Cursor and OpenCode "and 75 more", and
+  `src/agents/definitions.ts` includes Pi
+- [skills.sh CLI documentation](https://skills.sh/docs/cli): anonymous install telemetry ranks
+  skills on the leaderboard, `DISABLE_TELEMETRY=1` turns it off
+- [Claude Code: skills](https://code.claude.com/docs/en/skills) (`.claude/skills/`) and
+  [Codex: build skills](https://learn.chatgpt.com/docs/build-skills) (`.agents/skills`)
+- [Kyverno CLI `apply`](https://kyverno.io/docs/kyverno-cli/usage/apply/). With Kyverno CLI 1.20.0
+  on 2026-12-08, `kyverno apply --cluster` evaluated no resources with this repository's
+  policies, and `pqc-gateway-key-annotations` was not evaluated for Gateway resources given as files
+
 Public manifest counts come from [GitHub code search](https://docs.github.com/en/search-github/searching-on-github/searching-code),
 read on 2026-12-07 and repeatable with [`manifest-evidence.py`](manifest-evidence.py).
 
