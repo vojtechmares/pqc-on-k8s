@@ -1,0 +1,37 @@
+---
+// Download links for PDF handbooks, in ruled rows. Each row is one link: the title, the file's
+// format, pages and size, and a download icon. The download attribute, and Content-Disposition in
+// public/_headers for anyone who opens the address directly, make the browser save the PDF instead
+// of opening it, here or in a new tab.
+//
+// The accessible name is set with aria-label: "Download handbook: Traefik, PDF, 4 pages, 66 KB".
+// It holds the visible text in the same order, so speech control users can say what they see.
+// Hidden text in the link would not do: browsers put a space after each block in the name, before
+// the comma.
+import Arrow from './Arrow.astro';
+import { handbookDetails, handbookFileName, handbookHref, handbookLabel, type Handbook } from '../lib/handbooks';
+
+interface Props {
+  handbooks: Handbook[];
+}
+const { handbooks } = Astro.props;
+---
+<ul class="grid grid-cols-[repeat(auto-fill,minmax(min(16rem,100%),1fr))] gap-x-6">
+  {handbooks.map((h) => (
+    <li class="min-w-0 border-t border-ink">
+      <a
+        href={handbookHref(h)}
+        download={handbookFileName(h)}
+        type="application/pdf"
+        aria-label={`Download handbook: ${handbookLabel(h)}, ${handbookDetails(h)}`}
+        class="group flex min-h-11 items-start justify-between gap-4 py-3 no-underline"
+      >
+        <span class="min-w-0">
+          <span class="block font-semibold underline decoration-1 underline-offset-[0.2em] group-hover:decoration-2">{handbookLabel(h)}</span>
+          <span class="block text-small text-muted">{handbookDetails(h)}</span>
+        </span>
+        <Arrow dir="down" class="mt-1 size-4 flex-none" />
+      </a>
+    </li>
+  ))}
+</ul>

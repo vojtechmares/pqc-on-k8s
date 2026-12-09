@@ -12,3 +12,10 @@
 # Open Graph images. Their URLs carry a version, but the files keep their names, so a day.
 /og/*
   Cache-Control: public, max-age=86400
+
+# The PDF handbooks are saved, not opened, also when the address is opened directly. No file name
+# here: it would win over the links' download attribute, which names the file pqc-on-k8s-<name>.pdf.
+# They keep their names when they are rebuilt, so a day.
+/files/handbooks/*
+  Content-Disposition: attachment
+  Cache-Control: public, max-age=86400

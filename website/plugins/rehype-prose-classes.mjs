@@ -4,13 +4,13 @@
 // utilities onto each element. It runs after rehype-table-regions, whose table-wrap and pin-first
 // classes say which tables sit in a scroll region and which have a first column that stays in view.
 // Every class is written out in full, so Tailwind finds it when it scans this file.
-import { code, codeInTable, pre } from '../src/styles/ui.mjs';
+import { chapterHeading, chapterRule, code, codeInTable, pre } from '../src/styles/ui.mjs';
 
 const PROSE = {
   // Chapter headings: a 2px rule and a decorative mono number above the text. The number is CSS
   // generated content with empty alternative text, so screen readers skip it.
-  h2: "font-display text-h2-prose font-bold tracking-tight text-balance wrap-break-word scroll-mt-6 [counter-increment:chap] before:mb-3 before:block before:font-mono before:text-label before:font-normal before:tracking-label before:content-[counter(chap,decimal-leading-zero)_/_'']",
-  h2Rule: 'mt-14 mb-5 border-t-2 border-ink pt-5 lg:mt-18',
+  h2: chapterHeading,
+  h2Rule: chapterRule,
   h2First: 'mb-5',
   h3: 'mt-11 mb-3 scroll-mt-6 font-display text-h3 font-bold tracking-snug text-balance wrap-break-word',
   h4: 'mt-7 mb-2 scroll-mt-6 font-display text-body/[1.1] font-bold text-balance wrap-break-word',

@@ -21,6 +21,21 @@ and layout are in `src/pages`, `src/layouts` and `src/components`. Fonts are sel
 Fontsource, so pages make no request to a font CDN. The `pqc-check` output in the home page's quick
 start is pasted from a real run: run the command again after changing the rules or the fixtures.
 
+## Handbooks
+
+The PDF handbooks from `handbooks/` in the repository root are served from `public/files/handbooks/`
+and listed in `src/data/handbooks.json`. Do not edit either by hand: `make -C handbooks publish`
+writes both, see `handbooks/README.md`. Each guide ends with a Handbooks chapter, which "On this
+page" lists, holding the handbooks whose `listed-on` names that guide. The guides page lists them
+all, and its build fails if a handbook names a guide that does not exist. The code is in
+`src/lib/handbooks.ts` and `src/components/HandbookDownloads.astro`.
+
+The links download the file instead of opening it: they carry the `download` attribute, which also
+names the saved file `pqc-on-k8s-<name>.pdf`, and `public/_headers` sends
+`Content-Disposition: attachment` for anyone who opens the address directly. That header names no
+file, as a name there would win over the attribute. Each link's `aria-label` reads "Download
+handbook: Traefik, PDF, 4 pages, 66 KB", which holds the visible text in the same order.
+
 ## Styles
 
 Styles are [Tailwind CSS](https://tailwindcss.com) utilities in the markup, through the

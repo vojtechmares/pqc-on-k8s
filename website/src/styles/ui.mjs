@@ -36,6 +36,15 @@ export const btn = 'inline-flex min-h-13 items-center bg-accent px-6 text-ui fon
 export const btnSm = 'inline-flex min-h-11 items-center bg-accent px-5 text-ui font-semibold text-paper no-underline hover:bg-ink hover:text-paper';
 export const btnAlt = 'inline-flex min-h-11 items-center text-ui font-medium text-ink hover:text-accent';
 
+/**
+ * A chapter heading of a guide: a decorative mono number from the chapter counter above the text.
+ * chapterRule puts a 2px rule and space above it, for every chapter but the first. Used by the
+ * guides' Markdown (plugins/rehype-prose-classes.mjs) and by the handbook downloads after a guide.
+ */
+export const chapterHeading =
+  "font-display text-h2-prose font-bold tracking-tight text-balance wrap-break-word scroll-mt-6 [counter-increment:chap] before:mb-3 before:block before:font-mono before:text-label before:font-normal before:tracking-label before:content-[counter(chap,decimal-leading-zero)_/_'']";
+export const chapterRule = 'mt-14 mb-5 border-t-2 border-ink pt-5 lg:mt-18';
+
 /** A note set apart by a 6px red rule, no box. Its title is a strong element at the start. */
 export const note = 'max-w-[44rem] border-t-6 border-accent pt-5 text-body';
 export const noteTitle = 'mb-2 block font-display text-h3 font-bold tracking-snug';

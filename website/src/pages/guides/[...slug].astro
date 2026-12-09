@@ -2,9 +2,11 @@
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Toc from '../../components/Toc.astro';
+import HandbookDownloads from '../../components/HandbookDownloads.astro';
 import * as ui from '../../styles/ui.mjs';
 import { SITE, cardImage, guideCard, ids, pagePath } from '../../lib/seo';
 import { gitDates } from '../../lib/git-dates.mjs';
+import { handbooksFor } from '../../lib/handbooks';
 
 export async function getStaticPaths() {
   const guides = await getCollection('guides');
@@ -18,6 +20,10 @@ const path = pagePath(Astro.url);
 const url = new URL(path, SITE).href;
 const card = guideCard(entry);
 const dates = entry.filePath ? gitDates(entry.filePath) : {};
+// The PDF handbooks for the implementations this guide covers, as its last chapter, which "On this
+// page" lists too.
+const downloads = handbooksFor(entry.id);
+const tocHeadings = downloads.length > 0 ? [...headings, { depth: 2, slug: 'handbooks', text: 'Handbooks' }] : headings;
 const techArticle = {
   '@type': 'TechArticle',
   '@id': ids.article(url),
@@ -51,9 +57,19 @@ const techArticle = {
     </header>
     {/* The chapter counter numbers the h2 headings; the classes on the guide's own elements come from plugins/rehype-prose-classes.mjs. */}
     <div class:list={[ui.pageGrid, 'items-start border-t-2 border-ink pt-7 [counter-reset:chap]']}>
-      <Toc headings={headings} />
+      <Toc headings={tocHeadings} />
       <div class="min-w-0 lg:col-start-2">
         <Content />
+        {downloads.length > 0 && (
+          <section aria-labelledby="handbooks">
+            <h2 id="handbooks" class:list={[ui.chapterHeading, ui.chapterRule]}>Handbooks</h2>
+            <p class="mb-6 max-w-measure">
+              Short PDF handbooks, one per implementation this guide covers: the issue, the
+              remediation steps and where to read more, on three to five A4 pages.
+            </p>
+            <HandbookDownloads handbooks={downloads} />
+          </section>
+        )}
       </div>
     </div>
   </article>
