@@ -7,6 +7,7 @@ lead: >-
   are slow to change. Know where they are configured, retire weak ones, and plan for ML-DSA.
 rules: [PQC014]
 guides: [image-signing, certificate-keys, migration-overview, kyverno-policies, cli]
+listed-on: [image-signing]
 ---
 
 # Introduction

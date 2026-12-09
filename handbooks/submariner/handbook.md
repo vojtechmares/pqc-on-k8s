@@ -8,6 +8,7 @@ lead: >-
   top.
 rules: [PQC008]
 guides: [node-and-cluster-encryption, service-mesh, secrets-at-rest, kyverno-policies, cli]
+listed-on: [node-and-cluster-encryption]
 ---
 
 # Introduction

@@ -7,6 +7,7 @@ lead: >-
   handbook covers what applies to all of them, when your controller has no handbook of its own.
 rules: [PQC001, PQC002, PQC004, PQC005, PQC006]
 guides: [hybrid-key-exchange, tls-settings, certificate-keys, controller-matrix, kyverno-policies, cli]
+listed-on: [hybrid-key-exchange, controller-matrix]
 ---
 
 # Introduction

@@ -7,6 +7,7 @@ lead: >-
   confirmed. Keep TLS 1.3 in your configuration, and test what your brokers negotiate.
 rules: [PQC009]
 guides: [databases-and-brokers, hybrid-key-exchange, backend-tls, kyverno-policies, cli]
+listed-on: [databases-and-brokers]
 ---
 
 # Introduction

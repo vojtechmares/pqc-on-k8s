@@ -7,6 +7,7 @@ lead: >-
   you set TLS 1.3 in both directions. Turn it on, close the plaintext paths, and verify.
 rules: [PQC008, PQC009]
 guides: [service-mesh, hybrid-key-exchange, node-and-cluster-encryption, kyverno-policies, cli]
+listed-on: [service-mesh]
 ---
 
 # Introduction

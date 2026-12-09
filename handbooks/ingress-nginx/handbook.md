@@ -7,6 +7,7 @@ lead: >-
   move, and carry the certificate keys over to whatever replaces it.
 rules: [PQC001, PQC002, PQC004, PQC005]
 guides: [hybrid-key-exchange, tls-settings, certificate-keys, controller-matrix, migration-overview, cli]
+listed-on: [hybrid-key-exchange, tls-settings, controller-matrix]
 ---
 
 # Introduction

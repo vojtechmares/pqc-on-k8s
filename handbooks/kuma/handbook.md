@@ -7,6 +7,7 @@ lead: >-
   setting. Know what that leaves you, keep TLS 1.3 possible, and close the plaintext paths.
 rules: [PQC008, PQC009]
 guides: [service-mesh, hybrid-key-exchange, node-and-cluster-encryption, kyverno-policies, cli]
+listed-on: [service-mesh]
 ---
 
 # Introduction

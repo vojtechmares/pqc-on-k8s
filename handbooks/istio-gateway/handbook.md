@@ -8,6 +8,7 @@ lead: >-
   curve lists from taking it away, require it where you can, and fix the keys behind your gateways.
 rules: [PQC001, PQC002, PQC003, PQC004, PQC009]
 guides: [hybrid-key-exchange, service-mesh, tls-settings, backend-tls, certificate-keys, controller-matrix, kyverno-policies, cli]
+listed-on: [hybrid-key-exchange, tls-settings, backend-tls, controller-matrix]
 ---
 
 # Introduction

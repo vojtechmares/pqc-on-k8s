@@ -8,6 +8,7 @@ lead: >-
   between components, and encrypt Secrets at rest.
 rules: [PQC009, PQC012, PQC013]
 guides: [control-plane, distributions, secrets-at-rest, certificate-keys, kyverno-policies, cli]
+listed-on: [control-plane, distributions, secrets-at-rest]
 ---
 
 # Introduction

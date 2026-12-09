@@ -21,11 +21,25 @@ Needs Docker, or Podman with `CONTAINER=podman`. Nothing else is installed on th
 make                      # every handbook, into dist/pqc-on-k8s-<name>.pdf
 make HANDBOOK=traefik     # one handbook, or a space separated list
 make preview              # also render every page to PNG in dist/preview/
+make publish              # every handbook, then copy them to the website
 make clean
 ```
 
 `make` builds the image from `template/Dockerfile` and runs the build inside it, with the
 repository mounted and as your own user. From the repository root, `make handbooks` does the same.
+
+## On the website
+
+The website offers every handbook for download. `make publish` builds and checks all of them,
+replaces `website/public/files/handbooks/` with a copy of each PDF as `<name>.pdf`, and writes
+`website/src/data/handbooks.json` with `template/manifest.lua`: each handbook's title, topic, page
+count, size, and the guides that offer it. Each guide named in a handbook's `listed-on` field shows
+its download link, and the guides page lists them all. Run it after changing a handbook, and commit
+the PDFs and the list with the change.
+
+The PDFs are in Git, not Git LFS. They are small, about 60 KB each, and nothing confirms that
+Workers Builds, which builds the site, fetches LFS files: without them it would serve pointer files.
+The builds are reproducible, so only the PDFs whose content changed become new files in Git.
 
 The image pins every tool and checks it against a hash: pandoc 3.14 from its GitHub release,
 WeasyPrint 70.0 and segno from `template/requirements.txt`, and the website's fonts (Inter, Inter
@@ -60,8 +74,8 @@ shared/certificate-keys.md, shared/verify-tls.md
                           text that several handbooks include in a step
 shared/back-matter.md     the last page: the website and the author
 shared/metadata.yaml      metadata for every handbook, such as the date the sources were read
-template/                 the container, the pandoc options, the HTML template, the stylesheet
-                          and the Lua filter
+template/                 the container, the pandoc options, the HTML template, the stylesheet,
+                          the Lua filter and the script that lists the handbooks for the website
 ```
 
 ## Write a handbook
@@ -76,6 +90,7 @@ Create `<name>/handbook.md`. The front matter:
 | `lead` | One to three sentences: the situation and what to do. |
 | `rules` | The `pqc-check` rules that apply. Leave it empty when the tools check nothing. |
 | `guides` | The website guides it draws on, by file name. They get a red mark on the last page. |
+| `listed-on` | The website guides that offer the handbook for download, by file name: the ones that cover the implementation. At least one. |
 | `date` | Optional: when the sources were read, if not the date in `shared/metadata.yaml`. |
 
 The body has two parts, as level one headings, and a level two heading for each row:

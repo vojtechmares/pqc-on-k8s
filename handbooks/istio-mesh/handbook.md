@@ -7,6 +7,7 @@ lead: >-
   source code, and ambient mode gets it on request. Close the paths that skip mesh mTLS, and give workloads better keys.
 rules: [PQC004, PQC008, PQC009, PQC011]
 guides: [service-mesh, hybrid-key-exchange, node-and-cluster-encryption, pod-certificates, kyverno-policies, cli]
+listed-on: [service-mesh]
 ---
 
 # Introduction

@@ -7,6 +7,7 @@ lead: >-
   serves, and make sure the certificates behind your RouteGroups have the keys you chose.
 rules: [PQC001, PQC002, PQC003, PQC004]
 guides: [hybrid-key-exchange, certificate-keys, controller-matrix, kyverno-policies, cli]
+listed-on: [controller-matrix]
 ---
 
 # Introduction

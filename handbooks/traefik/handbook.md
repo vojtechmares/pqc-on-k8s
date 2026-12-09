@@ -7,6 +7,7 @@ lead: >-
   it that way, decide whether to require it, and fix the certificate keys behind your routes.
 rules: [PQC001, PQC002, PQC003, PQC004, PQC009]
 guides: [hybrid-key-exchange, tls-settings, backend-tls, certificate-keys, controller-matrix, kyverno-policies, cli]
+listed-on: [hybrid-key-exchange, tls-settings, backend-tls, controller-matrix]
 ---
 
 # Introduction

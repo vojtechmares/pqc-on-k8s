@@ -7,6 +7,7 @@ lead: >-
   Kafka resources so the brokers can use it, and find out which JDK your images run.
 rules: [PQC009]
 guides: [databases-and-brokers, hybrid-key-exchange, backend-tls, kyverno-policies, cli]
+listed-on: [databases-and-brokers]
 ---
 
 # Introduction

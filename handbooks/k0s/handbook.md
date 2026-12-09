@@ -8,6 +8,7 @@ lead: >-
   yourself.
 rules: [PQC009, PQC012, PQC013]
 guides: [distributions, control-plane, secrets-at-rest, certificate-keys, kyverno-policies, cli]
+listed-on: [control-plane, distributions, secrets-at-rest]
 ---
 
 # Introduction

@@ -7,6 +7,7 @@ lead: >-
   purpose, keep lifetimes short so it can change later, and find a signer.
 rules: [PQC011]
 guides: [pod-certificates, certificate-keys, service-mesh, kyverno-policies, cli]
+listed-on: [pod-certificates]
 ---
 
 # Introduction

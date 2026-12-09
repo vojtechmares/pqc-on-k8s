@@ -8,6 +8,7 @@ lead: >-
   prepare for signatures that change later.
 rules: [PQC001, PQC002, PQC003, PQC004, PQC005, PQC007]
 guides: [certificate-keys, kyverno-policies, cli, control-plane, migration-overview, controller-matrix]
+listed-on: [certificate-keys]
 ---
 
 # Introduction

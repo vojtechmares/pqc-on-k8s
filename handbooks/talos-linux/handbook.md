@@ -7,6 +7,7 @@ lead: >-
   are the key types, which you can only choose by generating the CAs yourself.
 rules: [PQC009, PQC012, PQC013]
 guides: [distributions, control-plane, secrets-at-rest, certificate-keys, cli]
+listed-on: [control-plane, distributions, secrets-at-rest]
 ---
 
 # Introduction

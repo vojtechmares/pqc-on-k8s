@@ -8,6 +8,7 @@ lead: >-
   confidential.
 rules: [PQC004, PQC010]
 guides: [node-and-cluster-encryption, service-mesh, secrets-at-rest, certificate-keys, kyverno-policies, cli]
+listed-on: [node-and-cluster-encryption]
 ---
 
 # Introduction

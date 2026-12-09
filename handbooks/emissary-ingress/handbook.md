@@ -7,6 +7,7 @@ lead: >-
   Envoy in your release, test what you serve, and fix the keys behind your Hosts and TLSContexts.
 rules: [PQC001, PQC003, PQC004, PQC006]
 guides: [hybrid-key-exchange, certificate-keys, controller-matrix, kyverno-policies, cli]
+listed-on: [hybrid-key-exchange, controller-matrix]
 ---
 
 # Introduction

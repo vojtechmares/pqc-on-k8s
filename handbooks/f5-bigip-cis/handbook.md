@@ -7,6 +7,7 @@ lead: >-
   negotiates, and make sure the certificates your TLSProfiles hand it have the keys you chose.
 rules: [PQC001, PQC003, PQC004, PQC006]
 guides: [hybrid-key-exchange, certificate-keys, controller-matrix, kyverno-policies, cli]
+listed-on: [controller-matrix]
 ---
 
 # Introduction

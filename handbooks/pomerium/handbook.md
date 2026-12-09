@@ -8,6 +8,7 @@ lead: >-
   checked.
 rules: [PQC001, PQC003, PQC004]
 guides: [hybrid-key-exchange, certificate-keys, controller-matrix, kyverno-policies, cli]
+listed-on: [controller-matrix]
 ---
 
 # Introduction

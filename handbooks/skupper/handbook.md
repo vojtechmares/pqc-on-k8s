@@ -7,6 +7,7 @@ lead: >-
   offers, and its own certificates get RSA 2048 keys. Test the routers, and check the keys.
 rules: [PQC004]
 guides: [node-and-cluster-encryption, service-mesh, hybrid-key-exchange, certificate-keys, cli]
+listed-on: [node-and-cluster-encryption]
 ---
 
 # Introduction

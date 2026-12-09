@@ -8,6 +8,7 @@ lead: >-
   controller reads it.
 rules: [PQC009]
 guides: [cloud-load-balancers, hybrid-key-exchange, kyverno-policies, cli]
+listed-on: [cloud-load-balancers, controller-matrix]
 ---
 
 # Introduction

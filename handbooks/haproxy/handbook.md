@@ -8,6 +8,7 @@ lead: >-
   cannot follow.
 rules: [PQC001, PQC002, PQC004, PQC005]
 guides: [hybrid-key-exchange, tls-settings, certificate-keys, controller-matrix, cli]
+listed-on: [hybrid-key-exchange, controller-matrix]
 ---
 
 # Introduction

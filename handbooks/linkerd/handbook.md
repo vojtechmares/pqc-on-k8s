@@ -8,6 +8,7 @@ lead: >-
   proxies.
 rules: [PQC008]
 guides: [service-mesh, node-and-cluster-encryption, hybrid-key-exchange, kyverno-policies, cli]
+listed-on: [service-mesh]
 ---
 
 # Introduction

@@ -3,6 +3,8 @@
 #   make                     build the container image, then every PDF inside it, then check them
 #   make HANDBOOK=traefik    the same for one handbook, or a space separated list
 #   make preview             also render every page to PNG in dist/preview/, to look at
+#   make publish             build and check every handbook, then copy the PDFs to the website, in
+#                            website/public/files/handbooks/, with the list the website reads
 #   make clean               remove dist/
 #
 # Everything runs in the image built from template/Dockerfile, so the PDFs do not depend on what is
@@ -25,15 +27,23 @@ SHARED := $(wildcard shared/*) $(wildcard template/*) $(wildcard ../website/src/
 MIN_PAGES := 3
 MAX_PAGES := 5
 
+# Where the website serves the PDFs from, and the list of them it reads.
+WEBSITE_FILES := ../website/public/files/handbooks
+MANIFEST := ../website/src/data/handbooks.json
+
 RUN = $(CONTAINER) run --rm --user $(shell id -u):$(shell id -g) -v '$(ROOT):/repo' -w /repo/handbooks $(IMAGE)
 
-.PHONY: all preview image pdf check png clean
+.PHONY: all preview publish image pdf check png site-files clean
 
 all: image
 	$(RUN) make pdf check HANDBOOK='$(HANDBOOK)'
 
 preview: image
 	$(RUN) make pdf check png HANDBOOK='$(HANDBOOK)'
+
+# Always every handbook, whatever HANDBOOK says: the website lists them all.
+publish: image
+	$(RUN) make pdf check site-files
 
 image:
 	$(CONTAINER) build -q -t $(IMAGE) template
@@ -88,3 +98,14 @@ png: $(PDFS)
 	  pdftoppm -r 80 -png "$$pdf" "dist/preview/$$name"; \
 	done
 	@echo "pages rendered to dist/preview/"
+
+# The website serves each PDF as files/handbooks/<name>.pdf. The folder is emptied first, so the PDF
+# of a removed handbook goes too. The list is written to a temporary file first, so a failure
+# leaves the old list in place.
+site-files: $(PDFS)
+	rm -rf $(WEBSITE_FILES)
+	mkdir -p $(WEBSITE_FILES) $(dir $(MANIFEST))
+	for h in $(HANDBOOK); do cp dist/pqc-on-k8s-$$h.pdf $(WEBSITE_FILES)/$$h.pdf; done
+	pandoc lua template/manifest.lua > $(MANIFEST).tmp
+	mv $(MANIFEST).tmp $(MANIFEST)
+	@echo "$(words $(HANDBOOK)) handbooks copied to $(WEBSITE_FILES), listed in $(MANIFEST)"

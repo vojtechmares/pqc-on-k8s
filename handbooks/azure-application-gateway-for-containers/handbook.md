@@ -8,6 +8,7 @@ lead: >-
   hybrid group.
 rules: []
 guides: [cloud-load-balancers, hybrid-key-exchange]
+listed-on: [cloud-load-balancers]
 ---
 
 # Introduction

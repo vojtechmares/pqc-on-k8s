@@ -8,6 +8,7 @@ lead: >-
   Gateway listeners.
 rules: [PQC001, PQC002, PQC003, PQC004]
 guides: [hybrid-key-exchange, backend-tls, certificate-keys, controller-matrix, kyverno-policies, cli]
+listed-on: [hybrid-key-exchange, backend-tls, controller-matrix]
 ---
 
 # Introduction

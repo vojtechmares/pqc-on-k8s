@@ -8,6 +8,7 @@ lead: >-
   your listeners and policies.
 rules: [PQC001, PQC002, PQC003, PQC004]
 guides: [hybrid-key-exchange, node-and-cluster-encryption, certificate-keys, controller-matrix, kyverno-policies, cli]
+listed-on: [hybrid-key-exchange, controller-matrix]
 ---
 
 # Introduction

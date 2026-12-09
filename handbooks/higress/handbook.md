@@ -7,6 +7,7 @@ lead: >-
   the keys of the certificates cert-manager issues for it, and check the ones Higress manages itself.
 rules: [PQC001, PQC002, PQC003, PQC004]
 guides: [hybrid-key-exchange, certificate-keys, controller-matrix, cli]
+listed-on: [controller-matrix]
 ---
 
 # Introduction

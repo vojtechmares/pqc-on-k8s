@@ -8,6 +8,7 @@ lead: >-
   parameter.
 rules: [PQC009]
 guides: [databases-and-brokers, hybrid-key-exchange, backend-tls, certificate-keys, kyverno-policies, cli]
+listed-on: [databases-and-brokers]
 ---
 
 # Introduction

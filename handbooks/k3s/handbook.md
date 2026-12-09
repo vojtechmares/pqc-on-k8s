@@ -8,6 +8,7 @@ lead: >-
   secrets encryption.
 rules: [PQC009, PQC012, PQC013]
 guides: [distributions, control-plane, secrets-at-rest, certificate-keys, hybrid-key-exchange, cli]
+listed-on: [control-plane, distributions, secrets-at-rest]
 ---
 
 # Introduction
