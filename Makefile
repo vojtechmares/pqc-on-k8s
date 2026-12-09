@@ -1,4 +1,4 @@
-.PHONY: test test-cli test-policy build-cli website
+.PHONY: test test-cli test-policy test-skill build-cli website
 
 # -count=1 matters for test-policy: the policy files live outside the Go
 # module, so Go's test cache does not notice when they change.
@@ -9,6 +9,11 @@ test-cli:
 
 test-policy:
 	cd policy/tests/celcheck && go vet ./... && go test -count=1 ./...
+
+# The agent skill's jq rules against pqc-check on the fixtures. Needs jq, openssl, and yq or
+# python3 with PyYAML, so it is not part of test.
+test-skill: build-cli
+	sh skills/compare-with-cli.sh
 
 # The CLI version from its release tags, which start with cli/ as the module lives in cli/:
 # cli/v0.1.0 gives v0.1.0, the same version go install reports. Without git, dev.
