@@ -1,4 +1,4 @@
-.PHONY: test test-cli test-policy test-skill build-cli website
+.PHONY: test test-cli test-policy test-skill build-cli website handbooks
 
 # -count=1 matters for test-policy: the policy files live outside the Go
 # module, so Go's test cache does not notice when they change.
@@ -24,3 +24,7 @@ build-cli:
 
 website:
 	cd website && pnpm install --frozen-lockfile && pnpm lint && pnpm build
+
+# The PDF handbooks, built in a container. See handbooks/README.md.
+handbooks:
+	$(MAKE) -C handbooks

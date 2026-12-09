@@ -37,6 +37,7 @@ it was used for.
 | [`cli/`](cli/) | `pqc-check`, a standalone Go binary that applies the same rules to a cluster or manifest files, for clusters without Kyverno. |
 | [`skills/`](skills/pqc-k8s-readiness/) | `pqc-k8s-readiness`, an agent skill for Claude Code, Codex, Cursor, Pi and other agents. It applies the same rules with kubectl, jq and openssl, asks how you deploy, and fixes only what you approve, through GitOps or your deploy scripts. |
 | [`website/`](website/) | The Astro site with guides on hybrid key exchange, cipher suites, per-controller settings, service meshes, encryption between nodes and clusters, pod certificates, the control plane, Secrets at rest, cloud load balancers, databases and brokers, backend TLS and image signing keys. Hosted on Cloudflare Workers. |
+| [`handbooks/`](handbooks/) | Short A4 PDF handbooks drawn from the guides, one per ingress controller, Gateway API implementation, service mesh, network plugin, distribution, cloud load balancer, database and broker, built with pandoc and WeasyPrint in a container. |
 
 > **Gateway API implementations: only conformant ones are referenced.** The website and these
 > documents name an implementation of the Gateway API only if the
@@ -102,6 +103,7 @@ make test         # CLI tests and the CEL checks of the policies
 make build-cli    # build bin/pqc-check from this checkout
 make test-skill   # the agent skill's rules against pqc-check on the fixtures
 make website      # install and build the site
+make handbooks    # build the PDF handbooks in a container, see handbooks/README.md
 ```
 
 `make test-policy` runs with `-count=1` on purpose. The policy files sit outside the Go module,

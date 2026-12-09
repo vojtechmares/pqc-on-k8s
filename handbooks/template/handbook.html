@@ -1,0 +1,37 @@
+<!doctype html>
+<!--
+  The pandoc template every handbook is rendered with. The title block comes from the handbook's
+  front matter, the body from its Markdown and the shared back matter, and the look from
+  handbook.css. See ../README.md for the front matter fields.
+-->
+<html lang="$lang$">
+<head>
+  <meta charset="utf-8">
+  <title>Post-quantum readiness for $title$: a PQC on K8s handbook</title>
+  <meta name="author" content="$author$">
+  <meta name="description" content="$description$">
+  <meta name="keywords" content="post-quantum cryptography, Kubernetes, TLS, $title$">
+  <meta name="generator" content="pandoc and WeasyPrint">
+$for(css)$
+  <link rel="stylesheet" href="$css$">
+$endfor$
+</head>
+<body>
+  <header class="title-block">
+    <p class="kicker">Handbook · $topic$ · Checked $date$</p>
+    <h1 class="$title-class$">Post-quantum readiness for <mark>$title$</mark></h1>
+    <div class="title-meta">
+      <dl class="facts">
+        <div><dt>Covers</dt><dd>$covers$</dd></div>
+$if(rules)$
+        <div><dt>Rules</dt><dd>$for(rules)$$rules$$sep$, $endfor$</dd></div>
+$endif$
+      </dl>
+      <p class="lead">$lead$</p>
+    </div>
+  </header>
+  <main>
+$body$
+  </main>
+</body>
+</html>

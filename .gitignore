@@ -3,6 +3,7 @@
 website/dist/
 website/.astro/
 website/.wrangler/
+handbooks/dist/
 
 # dependencies
 node_modules/

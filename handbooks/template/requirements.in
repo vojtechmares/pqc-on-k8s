@@ -1,0 +1,4 @@
+# The Python tools of the handbook build. requirements.txt is generated from this file, see
+# ../README.md.
+weasyprint==70.0
+segno==1.6.6

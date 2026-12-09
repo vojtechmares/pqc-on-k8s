@@ -1,0 +1,328 @@
+/*
+ * The handbook design, for A4 paper. It follows the website (website/src/styles/global.css): Swiss
+ * style on white paper, Inter Tight for display, Inter for text, IBM Plex Mono for labels, a label
+ * column beside the content, 2px black rules between sections, large black numerals and one red
+ * accent. No shadows and no rounded boxes.
+ *
+ * The grid: 178mm of text width, a 40mm label column, a 6mm gap and a 132mm content column. The
+ * line at the top of every page is red over the label column and black over the content column.
+ *
+ * Colors, from the website's tokens. Only these are used:
+ *   paper #ffffff, ink #111111, muted #555555 (secondary text only), hair #cfcfcf (edges only),
+ *   tint #f5f5f5 (code backgrounds), accent #da291c (large text and marks only).
+ */
+
+@font-face { font-family: 'Inter'; font-weight: 400; font-style: normal; src: url('/opt/handbook-fonts/inter-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 400; font-style: italic; src: url('/opt/handbook-fonts/inter-latin-400-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; font-style: normal; src: url('/opt/handbook-fonts/inter-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 700; font-style: normal; src: url('/opt/handbook-fonts/inter-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter Tight'; font-weight: 700; font-style: normal; src: url('/opt/handbook-fonts/inter-tight-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter Tight'; font-weight: 800; font-style: normal; src: url('/opt/handbook-fonts/inter-tight-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 400; font-style: normal; src: url('/opt/handbook-fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 600; font-style: normal; src: url('/opt/handbook-fonts/ibm-plex-mono-latin-600-normal.woff2') format('woff2'); }
+
+/* ---- The page ---------------------------------------------------------------------------- */
+
+@page {
+  size: A4;
+  margin: 22mm 16mm 18mm 16mm;
+
+  /* The line at the top is the top border of two margin boxes: red over the label column and
+     black over the content column, with the running head below it. */
+  @top-left {
+    content: 'PQC on K8s';
+    width: 40mm;
+    margin-top: 10mm;
+    border-top: 1.6mm solid #da291c;
+    padding-top: 2mm;
+    vertical-align: top;
+    text-align: left;
+    font: 600 7pt/1 'IBM Plex Mono';
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #111111;
+  }
+  @top-right {
+    content: 'Handbook / ' string(handbook);
+    width: 132mm;
+    margin-top: 10mm;
+    border-top: 1.6mm solid #111111;
+    padding-top: 2mm;
+    vertical-align: top;
+    text-align: right;
+    font: 400 7pt/1 'IBM Plex Mono';
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #111111;
+  }
+  @bottom-left {
+    content: 'www.pqc-on-k8s.dev';
+    vertical-align: bottom;
+    padding-bottom: 9mm;
+    font: 400 7pt/1 'IBM Plex Mono';
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #555555;
+  }
+  /* Page numbers: black numerals, like the section numbers. */
+  @bottom-right {
+    content: counter(page, decimal-leading-zero);
+    vertical-align: bottom;
+    padding-bottom: 8mm;
+    font: 700 15pt/1 'Inter Tight';
+    letter-spacing: -0.02em;
+    color: #111111;
+  }
+}
+
+/* The first page has the title block, which already names the handbook: the line stays, the
+   running head goes. */
+@page :first {
+  @top-right { content: ''; }
+}
+
+/* ---- Text -------------------------------------------------------------------------------- */
+
+/* No tabular numerals in text: in Inter they also widen the hyphen. */
+html {
+  font-family: 'Inter', sans-serif;
+  font-size: 9.25pt;
+  line-height: 1.45;
+  color: #111111;
+}
+
+body { margin: 0; counter-reset: part; }
+
+p, ul, ol, dl, table, pre, figure, blockquote { margin: 0 0 2.4mm; }
+p { orphans: 3; widows: 3; }
+
+strong, b { font-weight: 700; }
+em, i { font-style: italic; }
+
+/* Links are underlined, so they never rely on color alone. In a PDF they are live. */
+a { color: inherit; text-decoration: underline; text-decoration-thickness: 0.5pt; text-underline-offset: 0.2em; }
+
+/* Bullets are small black squares drawn with CSS: the fonts have no square glyph. */
+ul { list-style: none; padding-left: 4mm; }
+ol { padding-left: 4.5mm; }
+li { margin: 0 0 0.8mm; position: relative; }
+li > p { margin: 0; }
+ul > li::before {
+  content: '';
+  position: absolute;
+  left: -3.6mm;
+  top: 0.55em;
+  width: 1.3mm;
+  height: 1.3mm;
+  background: #111111;
+}
+ul ul { margin: 0.8mm 0; }
+ul ul > li::before { background: none; border: 0.5pt solid #111111; width: 1.1mm; height: 1.1mm; }
+
+/* Inline code, as on the website: a grey tint behind mono text. */
+code {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.875em;
+  background: #f5f5f5;
+  padding: 0.12em 0.32em;
+  overflow-wrap: break-word;
+}
+
+/* A code block: a 2px black rule on a tint, no highlighting. 80 characters fit on a line. It stays
+   in one piece, and with the text that introduces it. */
+pre {
+  margin: 2.6mm 0 3.4mm;
+  border-top: 2px solid #111111;
+  background: #f5f5f5;
+  padding: 2.5mm 3mm;
+  font: 400 7.4pt/1.55 'IBM Plex Mono', monospace;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  break-inside: avoid;
+  break-before: avoid;
+}
+pre code { background: none; padding: 0; font-size: 1em; }
+
+/* Tables: black rules only, mono capitals in the header, left aligned. */
+table { width: 100%; border-collapse: collapse; font-size: 8pt; line-height: 1.45; margin: 3mm 0 4mm; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th {
+  border-top: 2px solid #111111;
+  border-bottom: 2px solid #111111;
+  padding: 1.6mm 3mm 1.6mm 0;
+  text-align: left;
+  vertical-align: bottom;
+  font: 600 6.5pt/1.3 'IBM Plex Mono';
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+td { border-bottom: 1px solid #111111; padding: 1.6mm 3mm 1.6mm 0; text-align: left; vertical-align: top; }
+th:last-child, td:last-child { padding-right: 0; }
+td code { font-size: 0.92em; padding: 0.1em 0.25em; }
+
+blockquote { border-top: 2px solid #111111; padding-top: 2mm; margin-left: 0; margin-right: 0; font-size: 10.5pt; }
+
+/* A note: a 6px red rule, no box. Its first strong element is the title. */
+.note { border-top: 6px solid #da291c; padding-top: 2.5mm; margin: 4mm 0 4mm; break-inside: avoid; }
+.note > p:first-child > strong:first-child {
+  display: block;
+  margin-bottom: 1mm;
+  font: 700 11pt/1.2 'Inter Tight';
+  letter-spacing: -0.01em;
+}
+.note > :last-child { margin-bottom: 0; }
+
+/* ---- The title block, on the first page --------------------------------------------------- */
+
+.title-block { margin-bottom: 6mm; }
+.kicker {
+  margin: 0 0 4mm;
+  font: 600 7pt/1.4 'IBM Plex Mono';
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+h1 {
+  margin: 0;
+  font: 800 32pt/0.96 'Inter Tight';
+  letter-spacing: -0.03em;
+  string-set: handbook content(text);
+}
+h1 mark { display: block; background: none; color: #da291c; }
+/* Longer names get a smaller title, so that every title fits in three lines. */
+h1.title-medium { font-size: 28pt; }
+h1.title-long { font-size: 24pt; }
+
+/* Below the title: the facts in the label column, the lead in the content column. */
+.title-meta { display: flex; gap: 6mm; margin-top: 6mm; border-top: 2px solid #111111; padding-top: 3mm; }
+.facts { flex: 0 0 40mm; margin: 0; }
+.facts > div { margin-bottom: 1.8mm; }
+.facts dt {
+  font: 600 6.5pt/1.4 'IBM Plex Mono';
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #555555;
+}
+.facts dd { margin: 0.4mm 0 0; font-size: 8pt; line-height: 1.4; }
+.lead { flex: 1 1 auto; margin: 0; font-size: 11.5pt; line-height: 1.42; }
+
+/* ---- Parts: the four numbered sections ---------------------------------------------------- */
+
+/* A part: a 2px rule, a large numeral in the label column, the heading and text beside it. */
+section.level2 {
+  counter-increment: part;
+  position: relative;
+  margin-top: 6mm;
+  border-top: 2px solid #111111;
+  padding: 2.6mm 0 0 46mm;
+}
+section.level2::before {
+  content: counter(part, decimal-leading-zero);
+  position: absolute;
+  top: 2.4mm;
+  left: 0;
+  font: 700 30pt/0.85 'Inter Tight';
+  letter-spacing: -0.03em;
+}
+h2 {
+  margin: 0 0 3mm;
+  font: 700 19pt/1.04 'Inter Tight';
+  letter-spacing: -0.02em;
+  break-after: avoid;
+}
+
+/* A row inside a part: a 1px rule across both columns, the heading in the label column. The
+   heading is in the flow but has no height, so its text hangs into the label column beside the
+   first lines of the row, and it stays on the page of the text that follows it. A float would do
+   the same on screen, but WeasyPrint draws a float twice when its row moves to the next page. The
+   minimum height keeps a short row clear of the heading of the next one. */
+section.level3 {
+  margin: 2.6mm 0 0 -46mm;
+  border-top: 1px solid #111111;
+  padding: 2mm 0 0 46mm;
+  min-height: 15mm;
+}
+section.level3 > h3 {
+  width: 40mm;
+  height: 0;
+  margin: 0 0 0 -46mm;
+  overflow: visible;
+  break-after: avoid;
+  font: 700 10.5pt/1.2 'Inter Tight';
+  letter-spacing: -0.01em;
+}
+/* In the remediation part each row is a numbered step. */
+section.remediation { counter-reset: step; }
+section.remediation section.level3 > h3::before {
+  counter-increment: step;
+  content: 'Step ' counter(step, decimal-leading-zero);
+  display: block;
+  margin-bottom: 1mm;
+  font: 400 6.5pt/1.4 'IBM Plex Mono';
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #555555;
+}
+section.level3 > :last-child { margin-bottom: 0; }
+
+h4 { margin: 3mm 0 1.5mm; font: 700 9.5pt/1.2 'Inter Tight'; break-after: avoid; }
+
+/* ---- The back page: the website and the author ------------------------------------------- */
+
+section.website { break-before: page; margin-top: 0; }
+
+/* Every page of the website, in two columns, a path under each title. Pages this handbook draws
+   on carry a red mark. */
+.website-index { columns: 2; column-gap: 6mm; column-fill: balance; margin-top: 3mm; }
+.website-index .group { margin-bottom: 2mm; }
+.website-index .group-label {
+  margin: 0 0 0.6mm;
+  break-after: avoid;
+  font: 600 6.5pt/1.4 'IBM Plex Mono';
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #555555;
+}
+.website-index .entry { break-inside: avoid; border-top: 1px solid #111111; padding: 0.7mm 0 0.8mm 3mm; position: relative; }
+.website-index .entry p { margin: 0; }
+.website-index .entry .title { font-size: 7.5pt; line-height: 1.25; font-weight: 600; }
+.website-index .entry .title a { text-decoration: none; }
+.website-index .entry .url { font: 400 6pt/1.35 'IBM Plex Mono'; color: #555555; }
+.website-index .entry.related::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 1.5mm;
+  width: 1.6mm;
+  height: 1.6mm;
+  background: #da291c;
+}
+.website-index-key { margin-top: 1mm; font-size: 7.5pt; color: #555555; }
+.website-index-key::before {
+  content: '';
+  display: inline-block;
+  width: 1.6mm;
+  height: 1.6mm;
+  margin-right: 1.5mm;
+  background: #da291c;
+}
+
+/* The author: the credit beside a small QR code. */
+section.author { margin-top: 7mm; }
+.author-card { display: flex; gap: 6mm; align-items: flex-start; }
+.author-card .bio { flex: 1 1 auto; }
+.author-card .bio p:first-child { font-size: 11.5pt; line-height: 1.42; }
+.qr { flex: 0 0 22mm; margin: 0; text-align: left; }
+.qr img { display: block; width: 22mm; height: 22mm; }
+.qr figcaption, .qr p { margin-top: 1.5mm; font: 400 6.5pt/1.4 'IBM Plex Mono'; letter-spacing: 0.04em; color: #555555; }
+.disclaimer { margin-top: 5mm; border-top: 1px solid #111111; padding-top: 2mm; font-size: 8pt; color: #555555; }
+.disclaimer strong { color: #111111; }
+.disclaimer > p:first-child::before {
+  content: '';
+  display: inline-block;
+  width: 2.4mm;
+  height: 2.4mm;
+  margin-right: 2mm;
+  background: #da291c;
+  vertical-align: -0.2mm;
+}

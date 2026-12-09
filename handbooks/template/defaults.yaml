@@ -1,0 +1,24 @@
+# pandoc options shared by every handbook. Paths are relative to the handbooks directory, where
+# the build runs. The Makefile adds the input files and the output.
+from: markdown
+to: html5
+standalone: true
+# No line wrapping in the HTML: it would put line breaks into the description in the PDF metadata.
+wrap: none
+template: template/handbook.html
+css:
+  - template/handbook.css
+metadata-files:
+  - shared/metadata.yaml
+filters:
+  - template/handbook.lua
+# A handbook's own parts are level one headings in its Markdown. They become h2 in the page,
+# below the title, and each heading opens a section element the stylesheet can style.
+shift-heading-level-by: 1
+section-divs: true
+# Code stays black on grey, like the website's tint: no colors off the palette.
+syntax-highlighting: none
+pdf-engine: weasyprint
+pdf-engine-opts:
+  # A tagged PDF, which screen readers can follow.
+  - --pdf-tags
