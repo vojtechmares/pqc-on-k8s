@@ -2,6 +2,7 @@
 name: pqc-k8s-readiness
 description: Checks a Kubernetes cluster, or its manifests, Helm charts and Kustomize overlays, for post-quantum readiness, and fixes only what the user approves. It finds weak TLS and cluster keys, cert-manager settings that create them, and TLS, mesh, load balancer, database and gateway settings that rule out hybrid post-quantum key exchange (X25519MLKEM768). Fixes go through the user's GitOps repository (Argo CD, Flux, Fleet) or their imperative workflow. Uses kubectl, jq and openssl, and the Kyverno CLI when installed. Use when the user asks about post-quantum, PQC or quantum-safe readiness of Kubernetes, RSA 2048 or weak certificate keys, cert-manager key settings, or hybrid key exchange in a cluster.
 compatibility: Needs a POSIX shell, jq and openssl. kubectl to read a cluster. yq (mikefarah) or python3 with PyYAML to read manifests. helm or kubectl kustomize to render charts and overlays. Kyverno CLI 1.20 or newer is optional.
+license: Apache-2.0. Complete terms in LICENSE.txt
 metadata:
   homepage: https://www.pqc-on-k8s.dev/guides/agent-skill
   source: https://github.com/vojtechmares/pqc-on-k8s/tree/main/skills/pqc-k8s-readiness
