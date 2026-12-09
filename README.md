@@ -217,6 +217,10 @@ so Go's test cache would not notice that they changed.
   Cilium IPsec, Cilium ztunnel encryption and Submariner's `libreswan` cable driver. Consul
   cluster peering, Kuma multi-zone and Calico Enterprise cluster mesh are not covered.
 
+## License
+
+[Apache License 2.0](LICENSE). See also [NOTICE](NOTICE).
+
 [cisa]: https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities
 [lab-statement]: https://www.anthropic.com/news/joint-statement-cryptography
 [gwapi-conformant]: https://gateway-api.sigs.k8s.io/docs/implementations/list/#conformant
