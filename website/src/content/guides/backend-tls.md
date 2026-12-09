@@ -13,8 +13,8 @@ client and by the backend as a server. A hybrid key exchange on the front connec
 about this one. If the path between gateway and backend leaves your cluster or crosses a network
 you do not trust, it needs the same care as the front.
 
-The backend side is covered in [databases and message brokers](/guides/databases-and-brokers/)
-and [hybrid key exchange](/guides/hybrid-key-exchange/). This page is about the gateway as a
+The backend side is covered in [databases and message brokers](/guides/databases-and-brokers)
+and [hybrid key exchange](/guides/hybrid-key-exchange). This page is about the gateway as a
 client.
 
 ## Gateway API
@@ -56,7 +56,7 @@ explicitly until you have checked.
 A `DestinationRule` with TLS mode `SIMPLE` or `MUTUAL` originates TLS to a backend.
 `ClientTLSSettings` has no field for versions or curves. The mesh wide
 `meshConfig.tlsDefaults.ecdhCurves` applies to TLS that is not mesh mTLS, see
-[service mesh mTLS](/guides/service-mesh/).
+[service mesh mTLS](/guides/service-mesh).
 
 ## Traefik
 
@@ -64,7 +64,7 @@ A `ServersTransport` sets the TLS to backends, with `minVersion`, `maxVersion` a
 `cipherSuites`. It has no curve setting, so Traefik's Go defaults apply, which include
 `X25519MLKEM768`. Do not cap `maxVersion` at `VersionTLS12`. A `TLSOption` sets the TLS from
 clients and has `curvePreferences`, which replaces Go's defaults when set, see
-[hybrid key exchange](/guides/hybrid-key-exchange/).
+[hybrid key exchange](/guides/hybrid-key-exchange).
 
 ## NGINX
 
@@ -99,6 +99,6 @@ Envoy version whose defaults are classical. The Kyverno policies are opt-in, in
 
 ## Related
 
-- [Hybrid key exchange on your ingress](/guides/hybrid-key-exchange/)
-- [Service mesh mTLS](/guides/service-mesh/)
-- [TLS versions and cipher suites](/guides/tls-settings/)
+- [Hybrid key exchange on your ingress](/guides/hybrid-key-exchange)
+- [Service mesh mTLS](/guides/service-mesh)
+- [TLS versions and cipher suites](/guides/tls-settings)

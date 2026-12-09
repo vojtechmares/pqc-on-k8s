@@ -79,8 +79,8 @@ the Helm values `config.gatewayAPI.enableListenerSet: true` and
 `ListenerSet`, but the policies and `pqc-check` still report them.
 
 Service meshes and cluster meshes are covered on their own pages:
-[service mesh mTLS](/guides/service-mesh/) and
-[encryption between nodes and clusters](/guides/node-and-cluster-encryption/).
+[service mesh mTLS](/guides/service-mesh) and
+[encryption between nodes and clusters](/guides/node-and-cluster-encryption).
 
 ## Controllers covered through the standard resources
 
@@ -88,7 +88,7 @@ These use `Ingress` or `Gateway` for TLS, so the first rows of the matrix apply:
 
 | Controller | Notes |
 | --- | --- |
-| Kong | Uses `Ingress`, plus the deprecated `TCPIngress` listed in the matrix above. Kong Operator is a conformant Gateway API implementation. `UDPIngress` has no TLS field. `KongCertificate` is not covered, its Secret reference path was not confirmed. Kong's own settings for TLS versions and ciphers are in [TLS settings](/guides/tls-settings/). |
+| Kong | Uses `Ingress`, plus the deprecated `TCPIngress` listed in the matrix above. Kong Operator is a conformant Gateway API implementation. `UDPIngress` has no TLS field. `KongCertificate` is not covered, its Secret reference path was not confirmed. Kong's own settings for TLS versions and ciphers are in [TLS settings](/guides/tls-settings). |
 | HAProxy Kubernetes Ingress Controller, HAProxy Ingress | Use `Ingress` `spec.tls`. The HAProxy Technologies controller defines the CRDs `Global`, `Defaults`, `Backend`, `TCP`, `Frontend` and `ValidationRules`. Read in full, none has a field that refers to a Kubernetes Secret: `cluster_secret` is a plain string, and the `ssl_certificate` fields are HAProxy settings. Its default certificate comes from the `ssl-certificate` setting, which its documentation lists as available on the ConfigMap, or from the `--default-ssl-certificate` flag. Neither is a resource the tools scan, so neither is followed. HAProxy Ingress by jcmoraisjr has no CRD definitions in its repository. |
 | Cilium | Implements `Ingress` and Gateway API, plus the network policy resources in the matrix above. Its Gateway API class configuration, `CiliumGatewayClassConfig`, has no TLS Secret field. |
 | Envoy Gateway | Gateway API. TLS versions and curves are set with a `ClientTrafficPolicy`. |
@@ -382,5 +382,5 @@ When `pqc-check` follows a Secret reference it says how the match was made:
 
 ## Related
 
-- [Kyverno policies](/guides/kyverno-policies/)
-- [`pqc-check` CLI](/guides/cli/)
+- [Kyverno policies](/guides/kyverno-policies)
+- [`pqc-check` CLI](/guides/cli)

@@ -7,7 +7,7 @@ order: 9
 
 ## Overview
 
-The [control plane guide](/guides/control-plane/) explains which keys and settings matter. Where
+The [control plane guide](/guides/control-plane) explains which keys and settings matter. Where
 you change them depends on the installer. I read each one's source and documentation on
 8 December 2026, at the versions in the table, and did not install any of them.
 
@@ -42,10 +42,10 @@ read and has no format it recognises.
 ## kubeadm
 
 kubeadm's `encryptionAlgorithm` sets the key type of everything it creates, see
-[kubeadm's key algorithm](/guides/control-plane/#kubeadms-key-algorithm). Component flags go in
+[kubeadm's key algorithm](/guides/control-plane#kubeadms-key-algorithm). Component flags go in
 `ClusterConfiguration` under `apiServer`, `controllerManager` and `scheduler` `extraArgs`, and
 kubelet settings in a `KubeletConfiguration`, which kubeadm keeps in the `kubelet-config`
-ConfigMap. Encryption at rest is yours to set up, see [Secrets at rest](/guides/secrets-at-rest/).
+ConfigMap. Encryption at rest is yours to set up, see [Secrets at rest](/guides/secrets-at-rest).
 
 ## K3s and RKE2
 
@@ -122,7 +122,7 @@ K3s encrypts Secrets only with `--secrets-encryption`: "Secrets-encryption canno
 an existing server without restarting it", see
 [K3s secrets encryption](https://docs.k3s.io/security/secrets-encryption). RKE2 turns it on
 unconditionally. When you turn it on later, rewrite the existing Secrets so that they are
-encrypted too, see [Secrets at rest](/guides/secrets-at-rest/). Both default to `aescbc`, offer `secretbox` with `--secrets-encryption-provider`,
+encrypted too, see [Secrets at rest](/guides/secrets-at-rest). Both default to `aescbc`, offer `secretbox` with `--secrets-encryption-provider`,
 and generate 32 byte keys, so AES-256. The `secrets-encrypt` subcommand rotates the key.
 
 ### What pqc-check sees
@@ -273,6 +273,6 @@ no `spec.api`, so encryption at rest is judged from the file only.
 
 ## Related
 
-- [Control plane keys and TLS](/guides/control-plane/)
-- [Secrets at rest](/guides/secrets-at-rest/)
-- [pqc-check CLI](/guides/cli/)
+- [Control plane keys and TLS](/guides/control-plane)
+- [Secrets at rest](/guides/secrets-at-rest)
+- [pqc-check CLI](/guides/cli)

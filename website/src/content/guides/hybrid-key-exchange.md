@@ -52,7 +52,7 @@ lists them as Conformant. Ingress controllers are listed whatever their Gateway 
 | --- | --- | --- |
 | [Traefik](https://doc.traefik.io/traefik/security/tls-algorithms/) | Documented, on by default | Built on Go, so it negotiates the hybrid exchange with TLS 1.3 clients that offer it. `X25519MLKEM768` is in the Go defaults since Go 1.24, and [Go 1.26](https://go.dev/doc/go1.26) added `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`. Setting `curvePreferences` replaces that default list, see below. |
 | [NGINX Ingress Controller and NGINX Gateway Fabric](https://blog.nginx.org/blog/pqc-nginx) | Documented | "NGINX Open Source supports it by default when it uses OpenSSL 3.5 or later." Which OpenSSL your image uses depends on the image variant and version, see the NGINX post. |
-| Istio ingress gateway | Documented as opt-in, on by default from 1.32 per the source code | Istio 1.27 added [`COMPLIANCE_POLICY=pqc`](https://istio.io/latest/news/releases/1.27.x/announcing-1.27/change-notes/), which requires `X25519MLKEM768` and TLS 1.3. Istio 1.32 added an [`ecdhCurves` field](https://istio.io/latest/docs/reference/config/networking/gateway/) per server, and its proxies are built on Envoy 1.40.3, which [offers `X25519MLKEM768` by default](https://www.envoyproxy.io/docs/envoy/v1.40.0/version_history/v1.40/v1.40.0). See [service mesh mTLS](/guides/service-mesh/#istio-require-the-hybrid-key-exchange). |
+| Istio ingress gateway | Documented as opt-in, on by default from 1.32 per the source code | Istio 1.27 added [`COMPLIANCE_POLICY=pqc`](https://istio.io/latest/news/releases/1.27.x/announcing-1.27/change-notes/), which requires `X25519MLKEM768` and TLS 1.3. Istio 1.32 added an [`ecdhCurves` field](https://istio.io/latest/docs/reference/config/networking/gateway/) per server, and its proxies are built on Envoy 1.40.3, which [offers `X25519MLKEM768` by default](https://www.envoyproxy.io/docs/envoy/v1.40.0/version_history/v1.40/v1.40.0). See [service mesh mTLS](/guides/service-mesh#istio-require-the-hybrid-key-exchange). |
 | [Envoy Gateway](https://gateway.envoyproxy.io/docs/api/extension_types/) | Field exists, support not confirmed | `ClientTrafficPolicy` has an `ecdhCurves` setting. I found no official statement on `X25519MLKEM768`. |
 | GKE Gateway | Documented, on by default | The `gke-l7-global-external-managed`, `gke-l7-regional-external-managed` and `gke-l7-rilb` classes [create Application Load Balancers](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/gateway-api), and Google Cloud documents `X25519MLKEM768` for those load balancers as ["enabled by default since October 2026"](https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls). An SSL policy can defer it. |
 | HAProxy | Documented for HAProxy builds, not confirmed for the ingress controller | [HAProxy writes](https://www.haproxy.com/blog/how-to-enable-post-quantum-cryptography-and-tls-termination-with-haproxy) that HAProxy Enterprise 3.2 and later and HAProxy Community 3.3 and later support hybrid key exchange, but only "when HAProxy is built by us", for Enterprise or the Community Performance Packages. The post does not mention the Kubernetes ingress controller image. |
@@ -133,11 +133,11 @@ verify with OpenSSL. If you set `ssl_ecdh_curve` yourself, make sure `X25519MLKE
   cluster, enable it there as well. This guide's settings only cover connections that end at your
   ingress.
 - **Inside the cluster.** Traffic between pods is separate. Service mesh mTLS and database
-  connections have their own settings, see [service mesh mTLS](/guides/service-mesh/) and
-  [encryption between nodes and clusters](/guides/node-and-cluster-encryption/).
+  connections have their own settings, see [service mesh mTLS](/guides/service-mesh) and
+  [encryption between nodes and clusters](/guides/node-and-cluster-encryption).
 
 ## Related
 
-- [Migration overview](/guides/migration-overview/)
-- [TLS settings per controller](/guides/tls-settings/)
-- [Which controllers pqc-check and the policies cover](/guides/controller-matrix/)
+- [Migration overview](/guides/migration-overview)
+- [TLS settings per controller](/guides/tls-settings)
+- [Which controllers pqc-check and the policies cover](/guides/controller-matrix)

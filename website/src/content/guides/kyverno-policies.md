@@ -22,9 +22,9 @@ is deprecated, so none are provided.
 | `pqc-certificate-ecdsa-p384-only` | `PQC001` | **Strict.** Only ECDSA with size 384. |
 | `pqc-ingress-key-annotations-ecdsa-p384-only` | `PQC002` | **Strict.** The Ingress annotations must request ECDSA 384. |
 | `pqc-gateway-key-annotations-ecdsa-p384-only` | `PQC002` | **Strict.** The same for Gateway and ListenerSet. |
-| `pqc-pod-certificate-ecdsa-p384-only` | `PQC011` | **Strict.** `podCertificate` volumes in pods and workloads must use `ECDSAP384`. See [pod certificates](/guides/pod-certificates/). |
+| `pqc-pod-certificate-ecdsa-p384-only` | `PQC011` | **Strict.** `podCertificate` volumes in pods and workloads must use `ECDSAP384`. See [pod certificates](/guides/pod-certificates). |
 
-The rule IDs match the [`pqc-check` CLI](/guides/cli/), so findings from both tools line up.
+The rule IDs match the [`pqc-check` CLI](/guides/cli), so findings from both tools line up.
 
 ## Requirements
 
@@ -76,8 +76,8 @@ Move to Deny in steps: run Audit, fix what the reports show, then switch. Deny r
 
 These are opt-in, one file per check in `policy/kyverno/meshes/`, and always in Audit mode. Apply
 the ones for what you run, or edit `policy/kyverno/meshes/kustomization.yaml` and apply the
-directory. The background is in [service mesh mTLS](/guides/service-mesh/) and
-[encryption between nodes and clusters](/guides/node-and-cluster-encryption/).
+directory. The background is in [service mesh mTLS](/guides/service-mesh) and
+[encryption between nodes and clusters](/guides/node-and-cluster-encryption).
 
 | Policy | Rule | Checks |
 | --- | --- | --- |
@@ -110,20 +110,20 @@ Also opt-in and in Audit mode, one file per check, in four directories. Each has
 
 | Policy | Rule | Checks |
 | --- | --- | --- |
-| `platform/` `pqc-kubeadm-encryption-algorithm` | `PQC012` | kubeadm's `encryptionAlgorithm` is unset or `RSA-2048`. See [control plane keys](/guides/control-plane/). |
+| `platform/` `pqc-kubeadm-encryption-algorithm` | `PQC012` | kubeadm's `encryptionAlgorithm` is unset or `RSA-2048`. See [control plane keys](/guides/control-plane). |
 | `platform/strict/` `pqc-kubeadm-encryption-algorithm-ecdsa-p384-only` | `PQC012` | **Strict.** Only `ECDSA-P384`. Use it in place of the one above. |
 | `platform/` `pqc-kubelet-curve-preferences` | `PQC009` | kubeadm's kubelet configuration has a `tlsCurvePreferences` list without a hybrid group. |
 | `platform/` `pqc-control-plane-curve-preferences` | `PQC009` | A `--tls-curve-preferences` flag without a hybrid group. |
-| `platform/` `pqc-k0s-kubelet-curve-preferences` | `PQC009` | A k0s worker profile ConfigMap whose kubelet configuration has `tlsCurvePreferences` without a hybrid group. See [settings per distribution](/guides/distributions/). |
-| `platform/` `pqc-kube-apiserver-encryption-at-rest` | `PQC013` | `kube-apiserver` runs without `--encryption-provider-config`. See [Secrets at rest](/guides/secrets-at-rest/). |
-| `cloud/` `pqc-aws-alb-ssl-policy` | `PQC009` | An ALB Ingress with HTTPS and no security policy with PQ in its name. See [cloud load balancers](/guides/cloud-load-balancers/). |
+| `platform/` `pqc-k0s-kubelet-curve-preferences` | `PQC009` | A k0s worker profile ConfigMap whose kubelet configuration has `tlsCurvePreferences` without a hybrid group. See [settings per distribution](/guides/distributions). |
+| `platform/` `pqc-kube-apiserver-encryption-at-rest` | `PQC013` | `kube-apiserver` runs without `--encryption-provider-config`. See [Secrets at rest](/guides/secrets-at-rest). |
+| `cloud/` `pqc-aws-alb-ssl-policy` | `PQC009` | An ALB Ingress with HTTPS and no security policy with PQ in its name. See [cloud load balancers](/guides/cloud-load-balancers). |
 | `cloud/` `pqc-aws-nlb-ssl-policy` | `PQC009` | The same for a Service with an NLB TLS listener. |
 | `cloud/` `pqc-aws-ingressclassparams-ssl-policy` | `PQC009` | An `IngressClassParams` with a classical `sslPolicy`. |
 | `cloud/` `pqc-aws-gateway-ssl-policy` | `PQC009` | A `LoadBalancerConfiguration` listener with a classical `sslPolicy`. |
-| `data/` `pqc-cnpg-ssl-groups` | `PQC009` | A CloudNativePG `Cluster` whose `ssl_groups` has no hybrid group. See [databases and message brokers](/guides/databases-and-brokers/). |
+| `data/` `pqc-cnpg-ssl-groups` | `PQC009` | A CloudNativePG `Cluster` whose `ssl_groups` has no hybrid group. See [databases and message brokers](/guides/databases-and-brokers). |
 | `data/` `pqc-strimzi-kafka-tls13` | `PQC009` | A Strimzi `Kafka` whose `ssl.enabled.protocols` leaves out TLS 1.3. |
 | `data/` `pqc-rabbitmq-tls13` | `PQC009` | A `RabbitmqCluster` whose `ssl_options.versions` leave out TLS 1.3. |
-| `gateways/` `pqc-envoy-gateway-backend-tls` | `PQC009` | Envoy Gateway `EnvoyProxy` `backendTLS` capped below TLS 1.3, or with curves and no hybrid group. See [backend TLS](/guides/backend-tls/). |
+| `gateways/` `pqc-envoy-gateway-backend-tls` | `PQC009` | Envoy Gateway `EnvoyProxy` `backendTLS` capped below TLS 1.3, or with curves and no hybrid group. See [backend TLS](/guides/backend-tls). |
 | `gateways/` `pqc-envoy-gateway-client-tls` | `PQC009` | The same for `ClientTrafficPolicy` `tls`. |
 | `gateways/` `pqc-traefik-tls-hybrid-key-exchange` | `PQC009` | Traefik `TLSOption` and `ServersTransport` capped below TLS 1.3, or curves without a hybrid group. |
 
@@ -132,13 +132,13 @@ The kubeadm and kubelet policies read the ConfigMaps `kubeadm-config` and `kubel
 flag policies read only the `--flag=value` form that kubeadm, RKE2 and Talos write into their
 static Pods. Managed clusters, K3s and k0s run the API server without a Pod. The CA bundles of webhooks and
 aggregated APIs, the service account issuer keys and image signing keys are PEM or JSON Web Keys,
-which these policies do not decode: the [`pqc-check` CLI](/guides/cli/) checks them.
+which these policies do not decode: the [`pqc-check` CLI](/guides/cli) checks them.
 
 ## How the policies decide
 
 **Certificates.** `spec.privateKey.algorithm` defaults to `RSA` and `spec.privateKey.size` defaults to
 `2048` for RSA and `256` for ECDSA. The CEL reads the fields with a default, so a Certificate with
-no `privateKey` is flagged. See [certificate key choices](/guides/certificate-keys/).
+no `privateKey` is flagged. See [certificate key choices](/guides/certificate-keys).
 
 **Ingress and Gateway.** These are only checked when cert-manager would act on them. For an Ingress
 that means a `cert-manager.io/issuer` or `cert-manager.io/cluster-issuer` annotation, or
@@ -155,7 +155,7 @@ annotation on them. Routes created by cert-manager's own HTTP-01 solver are skip
 
 A policy sees one resource. It cannot follow a reference from a Traefik `IngressRoute` or a Contour
 `HTTPProxy` to the Secret and Certificate behind it, so it cannot tell you that route serves an RSA
-2048 certificate. The [`pqc-check` CLI](/guides/cli/) does that. Run both.
+2048 certificate. The [`pqc-check` CLI](/guides/cli) does that. Run both.
 
 ## Testing
 

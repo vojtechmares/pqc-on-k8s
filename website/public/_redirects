@@ -1,4 +1,11 @@
 # The Go import path of the CLI, pqc-on-k8s.dev/cli/pqc-check, and anything else under /cli: Go
 # reads the go-import meta tag on the page this lands on, and people get the CLI guide.
-/cli /guides/cli/ 301
-/cli/* /guides/cli/ 301
+/cli /guides/cli 301
+/cli/* /guides/cli 301
+
+# The URLs had a trailing slash until December 2026. html_handling in wrangler.jsonc would redirect
+# them with a 307, a temporary redirect: these rules make it permanent. A rule matches only the
+# path with the slash, so the new URLs are not redirected.
+/guides/ /guides 301
+/references/ /references 301
+/guides/:slug/ /guides/:slug 301

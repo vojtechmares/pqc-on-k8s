@@ -1,7 +1,7 @@
 // Renders the Open Graph images with Cloudflare Browser Run, after `astro build` and before
 // `wrangler deploy`: the build and cf-deploy scripts in package.json run it.
 //
-// Each page has a card at dist/og-card/<key>/index.html, drawn with the site's own CSS. This
+// Each page has a card at dist/og-card/<key>.html, drawn with the site's own CSS. This
 // script inlines that CSS and its fonts into one self-contained HTML document, sends it to the
 // Browser Run /screenshot endpoint, and writes the PNG to dist/og/<key>.png. Rendered images are
 // kept under a hash of the document in node_modules/.astro/og-images/, which Workers Builds keeps
@@ -120,8 +120,8 @@ async function render(html, account, token) {
 async function main() {
   const cardsDir = path.join(dist, 'og-card');
   const cards = (await walk(cardsDir))
-    .filter((f) => path.basename(f) === 'index.html')
-    .map((f) => ({ key: path.dirname(f).split(path.sep).join('/'), file: path.join(cardsDir, f) }))
+    .filter((f) => f.endsWith('.html'))
+    .map((f) => ({ key: f.slice(0, -'.html'.length).split(path.sep).join('/'), file: path.join(cardsDir, f) }))
     .sort((a, b) => a.key.localeCompare(b.key));
   if (cards.length === 0) throw new Error('no cards in dist/og-card: run astro build first');
 

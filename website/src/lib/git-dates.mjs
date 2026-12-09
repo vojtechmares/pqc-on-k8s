@@ -42,8 +42,8 @@ export function gitDates(file) {
  */
 export function sourceOf(pathname) {
   if (pathname === '/') return 'src/pages/index.astro';
-  if (pathname === '/guides/') return 'src/pages/guides/index.astro';
-  if (pathname === '/references/') return 'src/pages/references.astro';
-  const guide = /^\/guides\/([^/]+)\/$/.exec(pathname);
+  if (pathname === '/guides') return 'src/pages/guides/index.astro';
+  if (pathname === '/references') return 'src/pages/references.astro';
+  const guide = /^\/guides\/([^/]+)$/.exec(pathname);
   return guide ? `src/content/guides/${guide[1]}.md` : undefined;
 }

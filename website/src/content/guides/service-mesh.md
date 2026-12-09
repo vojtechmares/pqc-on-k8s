@@ -18,7 +18,7 @@ things decide whether a connection inside the mesh has one:
   annotations let traffic pass in plaintext, and no key exchange protects that.
 
 Workload certificates come third. They authenticate the connection while it is set up, see
-[why key exchange comes first](/guides/migration-overview/#why-key-exchange-comes-first).
+[why key exchange comes first](/guides/migration-overview#why-key-exchange-comes-first).
 
 ## Support per mesh
 
@@ -32,7 +32,7 @@ negotiate the hybrid group without any setting.
 | Istio, ambient mode | Opt-in | ztunnel uses `X25519MLKEM768` with `COMPLIANCE_POLICY=pqc`, see below. I found no statement that it does so by default. |
 | [Consul](https://developer.hashicorp.com/consul/docs/secure/encryption/post-quantum) | Opt-in, Consul 2.1 and later | With `tlsMinVersion: TLSv1_3` for incoming and outgoing mesh TLS, an empty curve list "automatically selects `["X25519MLKEM768", "X25519"]`". It needs an Envoy that knows the group, such as the one in Consul Dataplane. |
 | Kuma and Kong Mesh | Not confirmed | Kuma 3.0.1 [moved to Envoy 1.39.6](https://github.com/kumahq/kuma/releases/tag/v3.0.1), whose default curves are `X25519` and `P-256`, and `MeshTLS` has no curve setting. I found no Kuma documentation on post-quantum key exchange. Kong Mesh is built on Kuma, so check the Envoy version of your release. |
-| Cilium | Not a mesh mTLS | Cilium's [mutual authentication](https://docs.cilium.io/en/stable/network/servicemesh/mutual-authentication/mutual-authentication/) is beta and does not encrypt, it relies on WireGuard or IPsec. See [encryption between nodes and clusters](/guides/node-and-cluster-encryption/). Cilium 1.20.5 ships Envoy 1.39.6 for L7 policy, Ingress and Gateway API, so its defaults are classical. |
+| Cilium | Not a mesh mTLS | Cilium's [mutual authentication](https://docs.cilium.io/en/stable/network/servicemesh/mutual-authentication/mutual-authentication/) is beta and does not encrypt, it relies on WireGuard or IPsec. See [encryption between nodes and clusters](/guides/node-and-cluster-encryption). Cilium 1.20.5 ships Envoy 1.39.6 for L7 policy, Ingress and Gateway API, so its defaults are classical. |
 
 "Per the source code" is my reading of Istio's `pilot` code and the `istio/proxy` build files at
 1.32.1, not a documented promise. Verify it on your mesh before you rely on it.
@@ -58,7 +58,7 @@ the default already offers the group, so this is about refusing everything else.
 For TLS that is not mesh mTLS, `meshConfig.tlsDefaults.ecdhCurves` sets the curve list, and from
 Istio 1.32 each `Gateway` server has an `ecdhCurves` field. Either replaces the Envoy default, so
 put `X25519MLKEM768` first or leave them unset. See
-[hybrid key exchange on your ingress](/guides/hybrid-key-exchange/#istio-ingress-gateway).
+[hybrid key exchange on your ingress](/guides/hybrid-key-exchange#istio-ingress-gateway).
 
 ### Consul: turn it on
 
@@ -136,7 +136,7 @@ defaults differ a lot between meshes:
   clusters, because the key exchange on each hop is then separate.
 
 Cluster meshes built into the network layer, such as Cilium Cluster Mesh and Submariner, are in
-[encryption between nodes and clusters](/guides/node-and-cluster-encryption/).
+[encryption between nodes and clusters](/guides/node-and-cluster-encryption).
 
 ## Verify
 
@@ -150,11 +150,11 @@ what two proxies negotiate.
   [post-quantum guide](https://developer.hashicorp.com/consul/docs/secure/encryption/post-quantum),
   and warns that "TLS 1.3 alone does not prove hybrid negotiation".
 - **Istio** gateways can be checked from outside like any ingress, see
-  [verify what you actually serve](/guides/hybrid-key-exchange/#verify-what-you-actually-serve).
+  [verify what you actually serve](/guides/hybrid-key-exchange#verify-what-you-actually-serve).
 
 ## What the tools here check
 
-[`pqc-check`](/guides/cli/) and the opt-in [Kyverno policies](/guides/kyverno-policies/) in
+[`pqc-check`](/guides/cli) and the opt-in [Kyverno policies](/guides/kyverno-policies) in
 `policy/kyverno/meshes/` cover the settings on this page:
 
 | Rule | Checks |
@@ -170,6 +170,6 @@ not as proof.
 
 ## Related
 
-- [Encryption between nodes and clusters](/guides/node-and-cluster-encryption/)
-- [Pod certificates](/guides/pod-certificates/)
-- [Hybrid key exchange on your ingress](/guides/hybrid-key-exchange/)
+- [Encryption between nodes and clusters](/guides/node-and-cluster-encryption)
+- [Pod certificates](/guides/pod-certificates)
+- [Hybrid key exchange on your ingress](/guides/hybrid-key-exchange)

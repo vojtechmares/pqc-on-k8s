@@ -17,7 +17,7 @@ attacker who records traffic today and breaks the key exchange later, it does le
 - **Cluster mesh tunnels** inherit whichever of the two they use, or have no encryption at all.
 
 For traffic that must stay confidential for years, add a hybrid key exchange on top, end to end:
-TLS 1.3 with `X25519MLKEM768` in the application, or a [service mesh](/guides/service-mesh/) that
+TLS 1.3 with `X25519MLKEM768` in the application, or a [service mesh](/guides/service-mesh) that
 negotiates it.
 
 ## WireGuard
@@ -55,7 +55,7 @@ on key exchange does not apply. What matters instead:
 - **Key size.** The documented example generates 20 random bytes for `rfc4106(gcm(aes))`, which
   [RFC 4106](https://www.rfc-editor.org/rfc/rfc4106) splits into a 128-bit AES key and a 4-byte
   salt. AES-256 gives a larger safety margin and is what CNSA 2.0 names, see
-  [TLS settings](/guides/tls-settings/).
+  [TLS settings](/guides/tls-settings).
 
 ## Cilium Cluster Mesh
 
@@ -122,10 +122,10 @@ exchange depends on the image. I did not test it.
 Cilium IPsec, Cilium ztunnel and the Submariner `libreswan` driver are not flagged, because what
 they do against a quantum attacker is either not a key exchange question or not confirmed. The
 Kyverno policies for these checks are opt-in, in `policy/kyverno/meshes/`, see
-[Kyverno policies](/guides/kyverno-policies/#service-mesh-and-cluster-mesh-checks).
+[Kyverno policies](/guides/kyverno-policies#service-mesh-and-cluster-mesh-checks).
 
 ## Related
 
-- [Service mesh mTLS](/guides/service-mesh/)
-- [Hybrid key exchange on your ingress](/guides/hybrid-key-exchange/)
-- [Migration overview](/guides/migration-overview/)
+- [Service mesh mTLS](/guides/service-mesh)
+- [Hybrid key exchange on your ingress](/guides/hybrid-key-exchange)
+- [Migration overview](/guides/migration-overview)

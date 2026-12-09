@@ -10,10 +10,10 @@ order: 4
 | Setting | Recommendation |
 | --- | --- |
 | Minimum TLS version | **TLS 1.3** if your clients allow it, otherwise TLS 1.2. Never TLS 1.0 or 1.1. |
-| Key exchange | Hybrid `X25519MLKEM768` first, then `X25519` and the NIST curves as fallback. See [hybrid key exchange](/guides/hybrid-key-exchange/). |
+| Key exchange | Hybrid `X25519MLKEM768` first, then `X25519` and the NIST curves as fallback. See [hybrid key exchange](/guides/hybrid-key-exchange). |
 | TLS 1.3 cipher suites | `TLS_AES_256_GCM_SHA384`, `TLS_CHACHA20_POLY1305_SHA256`, `TLS_AES_128_GCM_SHA256`. They are not configurable in most servers and all of them are acceptable. |
 | TLS 1.2 cipher suites | Only ECDHE with an AEAD cipher, see the list below. |
-| Certificate key | ECDSA P-384, or at least RSA 4096. See [certificate key choices](/guides/certificate-keys/). |
+| Certificate key | ECDSA P-384, or at least RSA 4096. See [certificate key choices](/guides/certificate-keys). |
 
 TLS 1.2 cipher suites worth allowing, in the OpenSSL and Go spelling:
 
@@ -80,7 +80,7 @@ tls:
 `meshConfig.tlsDefaults`, which also has `ecdhCurves`, in the
 [mesh config reference](https://istio.io/latest/docs/reference/config/istio.mesh.v1alpha1/). It
 does not apply to `ISTIO_MUTUAL` traffic. Either curve list replaces Envoy's default, so keep
-`X25519MLKEM768` in it, see [service mesh mTLS](/guides/service-mesh/).
+`X25519MLKEM768` in it, see [service mesh mTLS](/guides/service-mesh).
 
 ### Contour
 
@@ -131,5 +131,5 @@ version or ciphers. Use your implementation's policy resource.
 
 ## Related
 
-- [Hybrid key exchange](/guides/hybrid-key-exchange/)
-- [Controller matrix](/guides/controller-matrix/)
+- [Hybrid key exchange](/guides/hybrid-key-exchange)
+- [Controller matrix](/guides/controller-matrix)

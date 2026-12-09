@@ -49,7 +49,7 @@ before you enforce it. Public ACME CAs differ in which key types they accept.
 > cert-manager `algorithm` field has no post-quantum option today, and
 > [Traefik's documentation](https://doc.traefik.io/traefik/security/tls-algorithms/) notes that
 > public certificate authorities do not issue ML-DSA certificates yet. The post-quantum step
-> available now is [hybrid key exchange](/guides/hybrid-key-exchange/).
+> available now is [hybrid key exchange](/guides/hybrid-key-exchange).
 
 ## Fix a Certificate
 
@@ -113,5 +113,5 @@ The policies and the CLI warn about them (rule `PQC003`). For these resources, c
 
 ## Related
 
-- [Kyverno policies](/guides/kyverno-policies/) to block weak keys at admission
-- [`pqc-check`](/guides/cli/) to find them in a running cluster
+- [Kyverno policies](/guides/kyverno-policies) to block weak keys at admission
+- [`pqc-check`](/guides/cli) to find them in a running cluster

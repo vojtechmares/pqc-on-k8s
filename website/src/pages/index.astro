@@ -73,15 +73,15 @@ const facts = [
             implementations and service meshes.
           </p>
           <div class={ui.btns}>
-            <a class={ui.btn} href="/guides/">Read the guides<Arrow /></a>
-            <a class={ui.btnAlt} href="/guides/cli/">Get the CLI</a>
+            <a class={ui.btn} href="/guides">Read the guides<Arrow /></a>
+            <a class={ui.btnAlt} href="/guides/cli">Get the CLI</a>
           </div>
         </div>
         <div class="border-t-2 border-ink pt-4 lg:col-start-1 lg:row-start-1">
           <p class:list={[ui.mono, 'mb-2 text-ink']}>First iteration</p>
           <p class="max-w-[24rem] text-small/normal text-muted">
             Check anything you rely on against the primary sources on the
-            <a href="/references/" class="text-ink">references</a> page.
+            <a href="/references" class="text-ink">references</a> page.
           </p>
         </div>
         <dl class="grid grid-cols-1 gap-x-6 border-t-2 border-ink md:grid-cols-3 lg:col-start-2 xl:col-start-3 xl:row-start-1 xl:grid-cols-1">
@@ -164,7 +164,7 @@ const facts = [
       <p class={para}>
         The CISA statement is short and does not contain a technical migration checklist. The
         practical guidance is in the NIST standards and the NSA material it points to. See the
-        <a href="/references/">references</a>.
+        <a href="/references">references</a>.
       </p>
     </Section>
 
@@ -173,7 +173,7 @@ const facts = [
         <li class={linkItem}>
           <div class={itemSide}>
             <p class={ui.label}>policy/</p>
-            <h3 class={ui.h3}><a class={linkItemTitle} href="/guides/kyverno-policies/">Kyverno policies</a></h3>
+            <h3 class={ui.h3}><a class={linkItemTitle} href="/guides/kyverno-policies">Kyverno policies</a></h3>
           </div>
           <p class="max-w-measure">
             Flag cert-manager Certificates with RSA keys of 2048 bits or less, including the silent
@@ -185,7 +185,7 @@ const facts = [
         <li class={linkItem}>
           <div class={itemSide}>
             <p class={ui.label}>cli/</p>
-            <h3 class={ui.h3}><a class={linkItemTitle} href="/guides/cli/">pqc-check, a standalone CLI</a></h3>
+            <h3 class={ui.h3}><a class={linkItemTitle} href="/guides/cli">pqc-check, a standalone CLI</a></h3>
           </div>
           <p class="max-w-measure">
             The same rules as a single Go binary for clusters without Kyverno. It reads the cluster
@@ -196,20 +196,20 @@ const facts = [
         <li class={linkItem}>
           <div class={itemSide}>
             <p class={ui.label}>guides</p>
-            <h3 class={ui.h3}><a class={linkItemTitle} href="/guides/hybrid-key-exchange/">Key exchange and ciphers</a></h3>
+            <h3 class={ui.h3}><a class={linkItemTitle} href="/guides/hybrid-key-exchange">Key exchange and ciphers</a></h3>
           </div>
           <p class="max-w-measure">
             Hybrid X25519MLKEM768 for your ingress, which is the post-quantum step you can take
             today, plus TLS versions, cipher suites and per-controller settings. Separate guides cover
-            <a href="/guides/service-mesh/">service meshes</a>,
-            <a href="/guides/node-and-cluster-encryption/">encryption between nodes and clusters</a>,
-            <a href="/guides/pod-certificates/">pod certificates</a>,
-            <a href="/guides/control-plane/">the control plane</a>,
-            <a href="/guides/secrets-at-rest/">Secrets at rest</a>,
-            <a href="/guides/cloud-load-balancers/">cloud load balancers</a>,
-            <a href="/guides/databases-and-brokers/">databases and message brokers</a>,
-            <a href="/guides/backend-tls/">backend TLS</a> and
-            <a href="/guides/image-signing/">image signing keys</a>.
+            <a href="/guides/service-mesh">service meshes</a>,
+            <a href="/guides/node-and-cluster-encryption">encryption between nodes and clusters</a>,
+            <a href="/guides/pod-certificates">pod certificates</a>,
+            <a href="/guides/control-plane">the control plane</a>,
+            <a href="/guides/secrets-at-rest">Secrets at rest</a>,
+            <a href="/guides/cloud-load-balancers">cloud load balancers</a>,
+            <a href="/guides/databases-and-brokers">databases and message brokers</a>,
+            <a href="/guides/backend-tls">backend TLS</a> and
+            <a href="/guides/image-signing">image signing keys</a>.
           </p>
         </li>
       </ul>
@@ -242,7 +242,7 @@ pqc-check -f policy/tests/fixtures</code></pre>
         RSA 4096 are not post-quantum algorithms. cert-manager can only issue RSA, ECDSA and Ed25519
         keys, and the public statements do not say which algorithms are affected. The post-quantum
         step you can take today is hybrid key exchange at your ingress. Start with the
-        <a href="/guides/hybrid-key-exchange/">key exchange guide</a>.
+        <a href="/guides/hybrid-key-exchange">key exchange guide</a>.
       </div>
     </Section>
   </div>

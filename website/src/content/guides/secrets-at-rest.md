@@ -55,7 +55,7 @@ kubectl get secrets --all-namespaces -o json | kubectl replace -f -
 ```
 
 With a local AES provider, use 32 byte keys. AES-256 gives a larger safety margin than AES-128
-and is what CNSA 2.0 names, see [TLS settings](/guides/tls-settings/). The strict profile flags
+and is what CNSA 2.0 names, see [TLS settings](/guides/tls-settings). The strict profile flags
 shorter keys.
 
 ## Self-managed distributions
@@ -68,7 +68,7 @@ shorter keys.
 | Talos Linux | Encrypted with `secretbox` | The `KubeEtcdEncryptionConfig` document in Talos 1.14. |
 | k0s | Not encrypted, no setting | Write the configuration on every controller and pass it in `spec.api.extraArgs`. |
 
-Details and sources are in [control plane settings per distribution](/guides/distributions/).
+Details and sources are in [control plane settings per distribution](/guides/distributions).
 
 ## Managed clusters
 
@@ -102,6 +102,6 @@ system or in a backup of the Kubernetes objects themselves need their own protec
 
 ## Related
 
-- [Control plane keys and TLS](/guides/control-plane/)
-- [Control plane settings per distribution](/guides/distributions/)
-- [Certificate key choices](/guides/certificate-keys/)
+- [Control plane keys and TLS](/guides/control-plane)
+- [Control plane settings per distribution](/guides/distributions)
+- [Certificate key choices](/guides/certificate-keys)

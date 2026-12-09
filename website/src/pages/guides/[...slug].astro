@@ -3,7 +3,7 @@ import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Toc from '../../components/Toc.astro';
 import * as ui from '../../styles/ui.mjs';
-import { SITE, cardImage, guideCard, ids } from '../../lib/seo';
+import { SITE, cardImage, guideCard, ids, pagePath } from '../../lib/seo';
 import { gitDates } from '../../lib/git-dates.mjs';
 
 export async function getStaticPaths() {
@@ -14,7 +14,8 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
 const { title, description, section } = entry.data;
-const url = new URL(Astro.url.pathname, SITE).href;
+const path = pagePath(Astro.url);
+const url = new URL(path, SITE).href;
 const card = guideCard(entry);
 const dates = entry.filePath ? gitDates(entry.filePath) : {};
 const techArticle = {
@@ -38,13 +39,13 @@ const techArticle = {
   description={description}
   card={card}
   article={{ section, ...dates }}
-  breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Guides', path: '/guides/' }, { name: title, path: Astro.url.pathname }]}
+  breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Guides', path: '/guides' }, { name: title, path }]}
   mainEntity={{ '@id': ids.article(url) }}
   schema={[techArticle]}
 >
   <article class:list={[ui.wrap, ui.page]}>
     <header class={ui.pageHead}>
-      <p class={ui.kicker}><a href="/guides/">Guides</a> / {entry.data.section}</p>
+      <p class={ui.kicker}><a href="/guides">Guides</a> / {entry.data.section}</p>
       <h1 class:list={[ui.h1, 'lg:max-w-[14em]']}>{entry.data.title}</h1>
       <p class:list={[ui.lead, 'mt-8']}>{entry.data.description}</p>
     </header>

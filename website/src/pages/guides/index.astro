@@ -8,7 +8,7 @@ import { SITE, staticCards } from '../../lib/seo';
 const guides = (await getCollection('guides')).sort((a, b) => a.data.order - b.data.order);
 const guideList = {
   '@type': 'ItemList',
-  itemListElement: guides.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/guides/${g.id}/`, name: g.data.title })),
+  itemListElement: guides.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/guides/${g.id}`, name: g.data.title })),
 };
 const sections = ['Context', 'Hardening', 'Tools'] as const;
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
@@ -18,7 +18,7 @@ const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
   description="Guides for post-quantum readiness on Kubernetes: hybrid key exchange, certificate keys, TLS settings, the control plane, Kyverno policies and the pqc-check CLI."
   card={staticCards.guides}
   pageType="CollectionPage"
-  breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Guides', path: '/guides/' }]}
+  breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Guides', path: '/guides' }]}
   mainEntity={guideList}
 >
   <div class:list={[ui.wrap, ui.page]}>
@@ -32,7 +32,7 @@ const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
         <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-x-6 gap-y-12">
           {guides.filter((g) => g.data.section === section).map((g) => (
             <li class="min-w-0 border-t-6 border-ink pt-5">
-              <h3 class:list={[ui.h3, 'mb-2']}><a href={`/guides/${g.id}/`}>{g.data.title}</a></h3>
+              <h3 class:list={[ui.h3, 'mb-2']}><a href={`/guides/${g.id}`}>{g.data.title}</a></h3>
               <p class="text-ui/normal">{g.data.description}</p>
             </li>
           ))}

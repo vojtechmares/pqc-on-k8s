@@ -21,7 +21,7 @@ The control plane has its own keys, separate from the certificates your workload
 
 These are signature keys, except the last point. A weak one does not expose recorded traffic, but
 it is a key that someone could forge with later, so the same rules apply as for
-[certificate keys](/guides/certificate-keys/).
+[certificate keys](/guides/certificate-keys).
 
 | Installer | Cluster CAs | Service account key | To change the key type |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ it is a key that someone could forge with later, so the same rules apply as for
 | k0s | RSA 2048 | RSA 2048 | Your own CA and key files before the first start |
 
 How to change them, and where each installer sets component flags, kubelet settings and
-encryption at rest, is in [control plane settings per distribution](/guides/distributions/).
+encryption at rest, is in [control plane settings per distribution](/guides/distributions).
 
 ## kubeadm's key algorithm
 
@@ -90,7 +90,7 @@ cainjector, which fills `caBundle` from a Certificate or Secret named in the ann
 `cert-manager.io/inject-ca-from` and `cert-manager.io/inject-ca-from-secret`, see the
 [annotation reference](https://cert-manager.io/docs/reference/annotations/). With cert-manager,
 the CA's key follows the `privateKey` of that Certificate, so the
-[certificate key choices](/guides/certificate-keys/) apply. I did not check which key type each
+[certificate key choices](/guides/certificate-keys) apply. I did not check which key type each
 project uses when it creates its own webhook CA. `pqc-check` reads every bundle and tells you.
 
 ## Curve settings
@@ -105,7 +105,7 @@ without `4587`, `4588` or `4589` turns the hybrid key exchange off for that serv
 --tls-curve-preferences=4588,29
 ```
 
-None of the installers on the [distribution page](/guides/distributions/) sets a list, so the
+None of the installers on the [distribution page](/guides/distributions) sets a list, so the
 Go defaults apply unless you add one. That page shows where each one takes the flags and the
 kubelet configuration.
 
@@ -127,14 +127,14 @@ versions.
 | `PQC009` | `--tls-curve-preferences` on a container, and `tlsCurvePreferences` in `kubelet-config`, in k0s's `worker-config` ConfigMaps or in a `KubeletConfiguration` file, without a hybrid group. With `-f`, also in k0s's `ClusterConfig` and Talos's configuration. |
 
 The Kyverno policies for the kubeadm and curve checks are opt-in, in `policy/kyverno/platform/`,
-see [Kyverno policies](/guides/kyverno-policies/#platform-cloud-database-and-gateway-checks).
+see [Kyverno policies](/guides/kyverno-policies#platform-cloud-database-and-gateway-checks).
 Managed clusters do not show kubeadm's ConfigMaps or the control plane Pods, so only the key set,
 `kube-root-ca.crt` and the CA bundles are checked there. What the tools see on K3s, RKE2, Talos
-Linux and k0s is in the [distribution page](/guides/distributions/).
+Linux and k0s is in the [distribution page](/guides/distributions).
 
 ## Related
 
-- [Control plane settings per distribution](/guides/distributions/)
-- [Secrets at rest](/guides/secrets-at-rest/)
-- [Certificate key choices](/guides/certificate-keys/)
-- [Pod certificates](/guides/pod-certificates/)
+- [Control plane settings per distribution](/guides/distributions)
+- [Secrets at rest](/guides/secrets-at-rest)
+- [Certificate key choices](/guides/certificate-keys)
+- [Pod certificates](/guides/pod-certificates)

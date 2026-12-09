@@ -58,31 +58,31 @@ published in its final version on 27 October 2026. The program overview is on th
 The order matters. The first steps are cheap and the later ones depend on your vendors.
 
 1. **Inventory.** Find out which certificates, keys and TLS endpoints you have. Run
-   [`pqc-check`](/guides/cli/) against your clusters. It reports weak keys even where
+   [`pqc-check`](/guides/cli) against your clusters. It reports weak keys even where
    cert-manager is not the issuer, if you let it read the referenced Secrets.
 2. **Stop creating weak keys.** cert-manager issues RSA 2048 when you do not say otherwise. Fix
    that in your Certificates and in the annotations on your Ingresses and Gateways, then keep it
-   fixed with the [Kyverno policies](/guides/kyverno-policies/). See
-   [certificate key choices](/guides/certificate-keys/).
+   fixed with the [Kyverno policies](/guides/kyverno-policies). See
+   [certificate key choices](/guides/certificate-keys).
 3. **Enable hybrid key exchange on your ingress.** This is the step that changes how
    recorded traffic can be decrypted in the future, and the one you can take today. See
-   [hybrid key exchange](/guides/hybrid-key-exchange/).
+   [hybrid key exchange](/guides/hybrid-key-exchange).
 4. **Tighten TLS versions and cipher suites** while you are in the same configuration. See
-   [TLS settings per controller](/guides/tls-settings/).
+   [TLS settings per controller](/guides/tls-settings).
 5. **Cover what is not at the ingress.** Service mesh mTLS, see
-   [service mesh mTLS](/guides/service-mesh/), and encryption between nodes and clusters, see
-   [encryption between nodes and clusters](/guides/node-and-cluster-encryption/). Then cloud
-   load balancers, see [cloud load balancers](/guides/cloud-load-balancers/), database and message
-   broker connections, see [databases and message brokers](/guides/databases-and-brokers/),
-   connections from gateways to backends, see [backend TLS](/guides/backend-tls/), the control
-   plane and its webhooks, see [control plane keys](/guides/control-plane/), and anything that
+   [service mesh mTLS](/guides/service-mesh), and encryption between nodes and clusters, see
+   [encryption between nodes and clusters](/guides/node-and-cluster-encryption). Then cloud
+   load balancers, see [cloud load balancers](/guides/cloud-load-balancers), database and message
+   broker connections, see [databases and message brokers](/guides/databases-and-brokers),
+   connections from gateways to backends, see [backend TLS](/guides/backend-tls), the control
+   plane and its webhooks, see [control plane keys](/guides/control-plane), and anything that
    calls out to third parties. Encrypt Secrets at rest while you are there, see
-   [Secrets at rest](/guides/secrets-at-rest/).
+   [Secrets at rest](/guides/secrets-at-rest).
 6. **Plan signature migration.** Post-quantum certificates depend on your CA, your clients and
    cert-manager support. cert-manager's `privateKey.algorithm` accepts only `RSA`, `ECDSA` and
    `Ed25519` today, so there is little to do here yet except to stay informed and to keep
    certificate lifetimes short enough to rotate. The same goes for the keys that verify image
-   signatures, see [image signing keys](/guides/image-signing/).
+   signatures, see [image signing keys](/guides/image-signing).
 
 ## Why key exchange comes first
 
@@ -95,4 +95,4 @@ preparation rather than a post-quantum fix.
 
 ## Sources
 
-See [references](/references/) for every primary source used on this site.
+See [references](/references) for every primary source used on this site.

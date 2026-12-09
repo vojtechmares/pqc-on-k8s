@@ -10,7 +10,7 @@ order: 14
 An image signature is checked when the image is admitted. A forged signature needs the signing key
 broken before the check, not years later from a recording, so a quantum computer is a threat to
 signatures only once it exists. That makes them a later step than the key exchange, see
-[why key exchange comes first](/guides/migration-overview/#why-key-exchange-comes-first).
+[why key exchange comes first](/guides/migration-overview#why-key-exchange-comes-first).
 
 Two things still matter now. A weak classical key, such as RSA 2048, is a key someone could forge
 with sooner. And a signing key verified by every cluster for years is slow to change, so know
@@ -58,5 +58,5 @@ manifests.
 
 ## Related
 
-- [Certificate key choices](/guides/certificate-keys/)
-- [Migration overview](/guides/migration-overview/)
+- [Certificate key choices](/guides/certificate-keys)
+- [Migration overview](/guides/migration-overview)

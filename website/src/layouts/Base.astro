@@ -4,8 +4,8 @@ import MadeBy from '../components/MadeBy.astro';
 import Arrow from '../components/Arrow.astro';
 import * as ui from '../styles/ui.mjs';
 import {
-  CARD_HEIGHT, CARD_WIDTH, REPO, SITE, SITE_NAME, breadcrumbNode, cardImage, documentTitle, ids, jsonLd, siteNodes,
-  staticCards, type Card, type Crumb,
+  CARD_HEIGHT, CARD_WIDTH, REPO, SITE, SITE_NAME, breadcrumbNode, cardImage, documentTitle, ids, jsonLd, pagePath,
+  siteNodes, staticCards, type Card, type Crumb,
 } from '../lib/seo';
 
 interface Props {
@@ -30,7 +30,7 @@ interface Props {
 const {
   title, description, card = staticCards.home, noindex = false, pageType = 'WebPage', breadcrumbs, article, mainEntity, schema = [],
 } = Astro.props;
-const path = Astro.url.pathname;
+const path = pagePath(Astro.url);
 const canonical = new URL(path, SITE).href;
 const image = cardImage(card);
 const repo = REPO;
@@ -56,16 +56,16 @@ const graph = noindex
 const navLink =
   'inline-flex min-h-11 items-center font-mono text-label/[1.2] tracking-label uppercase underline-offset-[0.5em] hover:text-ink hover:underline hover:decoration-2';
 const nav = [
-  { href: '/guides/', label: 'Guides' },
-  { href: '/guides/kyverno-policies/', label: 'Policies' },
-  { href: '/guides/cli/', label: 'CLI' },
-  { href: '/references/', label: 'References' },
+  { href: '/guides', label: 'Guides' },
+  { href: '/guides/kyverno-policies', label: 'Policies' },
+  { href: '/guides/cli', label: 'CLI' },
+  { href: '/references', label: 'References' },
 ];
 const footerNav = [
-  { href: '/guides/', label: 'Guides' },
-  { href: '/guides/kyverno-policies/', label: 'Kyverno policies' },
-  { href: '/guides/cli/', label: 'pqc-check CLI' },
-  { href: '/references/', label: 'References' },
+  { href: '/guides', label: 'Guides' },
+  { href: '/guides/kyverno-policies', label: 'Kyverno policies' },
+  { href: '/guides/cli', label: 'pqc-check CLI' },
+  { href: '/references', label: 'References' },
   { href: repo, label: 'GitHub' },
 ];
 ---
@@ -132,7 +132,7 @@ const footerNav = [
             out, as the nav already links the guides. The header stays two rows. */}
         <div class="flex items-center gap-x-6">
           <a href={repo} rel="noopener" class:list={[navLink, 'no-underline']}>GitHub</a>
-          <a href="/guides/" class:list={[ui.btnSm, 'max-md:hidden']}>Read the guides</a>
+          <a href="/guides" class:list={[ui.btnSm, 'max-md:hidden']}>Read the guides</a>
         </div>
       </div>
     </header>
@@ -161,7 +161,7 @@ const footerNav = [
             <span aria-hidden="true" class="size-3.5 flex-none translate-y-[0.15rem] bg-accent"></span>
             <span>
               <strong class="font-semibold text-paper print:text-ink">PQC on K8s</strong> · First iteration. Check anything
-              you rely on against the primary sources on the <a href="/references/" class={ui.footLink}>references</a> page.
+              you rely on against the primary sources on the <a href="/references" class={ui.footLink}>references</a> page.
               Not affiliated with CISA, NSA, Anthropic or OpenAI.
             </span>
           </p>

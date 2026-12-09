@@ -106,9 +106,13 @@ Use `pnpm run cf-deploy`, not `pnpm deploy`: `deploy` is a pnpm built-in for wor
 win over the script.
 
 `public/_headers` sets the security headers and the cache policy for `/_astro/*`. Checked locally
-with `wrangler dev`: the headers are applied, `/guides` redirects to `/guides/`, an unknown path
-returns the 404 page with status 404, and the browser console shows no CSP violation. Nothing has
-been deployed.
+with `wrangler dev`: the headers are applied, an unknown path returns the 404 page with status 404,
+and the browser console shows no CSP violation.
+
+URLs have no trailing slash. Astro writes each page to a file (`build.format: 'file'`), such as
+`dist/guides/cli.html` for `/guides/cli`, and `html_handling: "drop-trailing-slash"` in
+`wrangler.jsonc` serves it there. A URL with a slash or `.html` redirects to the one without. The
+old URLs with a slash get a permanent redirect from `public/_redirects`.
 
 `public/_redirects` sends `/cli` and everything under it to the CLI guide. With the `go-import` meta
 tag in the layout, this makes `go install pqc-on-k8s.dev/cli/pqc-check@latest` work: Go asks

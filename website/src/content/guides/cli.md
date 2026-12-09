@@ -7,32 +7,32 @@ order: 17
 
 ## What it does
 
-`pqc-check` applies the same rules as the [Kyverno policies](/guides/kyverno-policies/) to a running
+`pqc-check` applies the same rules as the [Kyverno policies](/guides/kyverno-policies) to a running
 cluster or to manifest files, as one static binary with no cluster side component. It inspects:
 
 - cert-manager `Certificate` resources
 - `Ingress`, Gateway API `Gateway`, `ListenerSet`, `HTTPRoute` and `GRPCRoute`
 - resources of Traefik, Contour, Kong, Cilium, Pomerium, Citrix, F5 BIG-IP CIS, Avi AKO, Skipper, Istio, Apache APISIX, NGINX Ingress Controller (F5) and Emissary-ingress
-- service mesh settings of Istio, Linkerd, Consul and Kuma, see [service mesh mTLS](/guides/service-mesh/)
+- service mesh settings of Istio, Linkerd, Consul and Kuma, see [service mesh mTLS](/guides/service-mesh)
 - encryption between nodes and clusters in Cilium, Calico, Submariner and Skupper, see
-  [encryption between nodes and clusters](/guides/node-and-cluster-encryption/)
-- `podCertificate` volumes in pods and workloads, see [pod certificates](/guides/pod-certificates/)
+  [encryption between nodes and clusters](/guides/node-and-cluster-encryption)
+- `podCertificate` volumes in pods and workloads, see [pod certificates](/guides/pod-certificates)
 - the control plane: the cluster CA, kubeadm's key algorithm, the service account issuer keys, the
   CAs of webhooks and aggregated APIs, and curve settings, on kubeadm, K3s, RKE2, Talos Linux and
-  k0s, see [control plane keys](/guides/control-plane/) and
-  [settings per distribution](/guides/distributions/)
-- whether the API server encrypts Secrets at rest, see [Secrets at rest](/guides/secrets-at-rest/)
-- TLS security policies of AWS load balancers, see [cloud load balancers](/guides/cloud-load-balancers/)
+  k0s, see [control plane keys](/guides/control-plane) and
+  [settings per distribution](/guides/distributions)
+- whether the API server encrypts Secrets at rest, see [Secrets at rest](/guides/secrets-at-rest)
+- TLS security policies of AWS load balancers, see [cloud load balancers](/guides/cloud-load-balancers)
 - TLS settings of CloudNativePG, Strimzi and RabbitMQ, see
-  [databases and message brokers](/guides/databases-and-brokers/)
-- TLS from clients and to backends in Envoy Gateway and Traefik, see [backend TLS](/guides/backend-tls/)
+  [databases and message brokers](/guides/databases-and-brokers)
+- TLS from clients and to backends in Envoy Gateway and Traefik, see [backend TLS](/guides/backend-tls)
 - the keys that Kyverno and Sigstore policy-controller verify image signatures with, see
-  [image signing keys](/guides/image-signing/)
+  [image signing keys](/guides/image-signing)
 
 Beyond single resources it follows TLS Secret references from the controller specific resources back to
 the Certificate that fills them. With `--inspect-secrets` it also reads the certificate in the
 Secret itself and checks the real key and signature algorithm. See the
-[controller matrix](/guides/controller-matrix/) for what is covered.
+[controller matrix](/guides/controller-matrix) for what is covered.
 
 ## Install
 
@@ -260,19 +260,19 @@ continues.
 ## Limits
 
 - Hybrid key exchange settings are checked only where a resource rules it out: for the meshes on
-  the [service mesh](/guides/service-mesh/) page, Kubernetes components, AWS load balancers,
+  the [service mesh](/guides/service-mesh) page, Kubernetes components, AWS load balancers,
   CloudNativePG, Strimzi, RabbitMQ, Envoy Gateway and Traefik. Other ingress controllers are not
   checked, and no resource shows the TLS library a server is built with. Use
-  [`openssl s_client`](/guides/hybrid-key-exchange/) to test what an endpoint serves.
+  [`openssl s_client`](/guides/hybrid-key-exchange) to test what an endpoint serves.
 - Control plane settings are seen only where the cluster shows them: kubeadm's and k0s's
   ConfigMaps, and the `kube-apiserver` Pod of kubeadm, RKE2 and Talos. K3s and k0s run the API
   server as a process, and managed clusters show nothing of it. An `EncryptionConfiguration` is
-  read only from a file given with `-f`. See [settings per distribution](/guides/distributions/).
+  read only from a file given with `-f`. See [settings per distribution](/guides/distributions).
 - Image signing keys are checked when the policy holds the key or certificate itself. Keys
   referenced through a KMS, a Secret or keyless signing are not.
 - Istio's workload key settings are read from the mesh configuration only. A pod's
   `proxy.istio.io/config` annotation or a `ProxyConfig` can override them.
 - Linkerd's certificates are not checked, because Linkerd requires ECDSA P-256.
 - The Secret namespace for Istio `credentialName` is not stated by the resource, see the
-  [controller matrix](/guides/controller-matrix/#resolving-references-and-where-it-cannot).
+  [controller matrix](/guides/controller-matrix#resolving-references-and-where-it-cannot).
 - Only the leaf certificate, the first in `tls.crt`, is checked.

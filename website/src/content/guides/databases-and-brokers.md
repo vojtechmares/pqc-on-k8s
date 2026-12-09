@@ -125,5 +125,5 @@ None of them can see the TLS library in the image. The Kyverno policies are opt-
 
 ## Related
 
-- [Hybrid key exchange on your ingress](/guides/hybrid-key-exchange/)
-- [Backend TLS](/guides/backend-tls/)
+- [Hybrid key exchange on your ingress](/guides/hybrid-key-exchange)
+- [Backend TLS](/guides/backend-tls)

@@ -11,6 +11,15 @@ const AUTHOR = { name: 'Vojtech Mares', url: 'https://www.mares.cz' };
 export const HOME_DESCRIPTION =
   'Kyverno policies, a standalone CLI and guides to find weak TLS keys in Kubernetes and move ingress and mesh traffic to hybrid post-quantum key exchange.';
 
+/**
+ * The URL path of a page, such as /guides/cli. The build writes each page to a file
+ * (build.format 'file'), and while it does, Astro.url ends in .html: /guides/cli.html, and
+ * /index.html for the home page. The dev server gives the path without it.
+ */
+export function pagePath(url: URL): string {
+  return url.pathname.replace(/(?:\/index)?\.html$/, '') || '/';
+}
+
 /** The title tag: the page title and the site name, unless that is longer than search results show. */
 export function documentTitle(title: string): string {
   if (title.includes(SITE_NAME)) return title;
@@ -21,7 +30,7 @@ export function documentTitle(title: string): string {
 // --- Open Graph cards -------------------------------------------------------------------------
 
 /*
- * Every page has a card, a 1200x630 page at /og-card/<key>/ drawn with the site's own styles.
+ * Every page has a card, a 1200x630 page at /og-card/<key> drawn with the site's own styles.
  * scripts/og-images.mjs renders each card to /og/<key>.png with Cloudflare Browser Run at deploy
  * time. The image URL carries a hash of the card, so platforms that cache previews by URL fetch
  * the new image when the text changes. Bump CARD_VERSION when the card design changes.

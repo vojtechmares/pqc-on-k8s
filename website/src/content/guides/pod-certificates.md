@@ -41,7 +41,7 @@ certificates never have the weak default that cert-manager has.
 There is no post-quantum key type. The API reference says of the list: "Note that this list may be
 expanded in the future." As with any certificate today, the key signs the handshake and does not
 protect recorded traffic. That job belongs to the key exchange, see
-[why key exchange comes first](/guides/migration-overview/#why-key-exchange-comes-first).
+[why key exchange comes first](/guides/migration-overview#why-key-exchange-comes-first).
 
 ## Example
 
@@ -80,17 +80,17 @@ point: they make a later switch of key type a matter of changing one field.
 
 ## What the tools here check
 
-[`pqc-check`](/guides/cli/) reports `PQC011` for a `podCertificate` key type the profile does not
+[`pqc-check`](/guides/cli) reports `PQC011` for a `podCertificate` key type the profile does not
 accept, in pods and in the pod templates of Deployments, StatefulSets, DaemonSets, ReplicaSets,
 Jobs and CronJobs. Pods and ReplicaSets that a controller owns are skipped, their owner is checked
 instead. With the baseline profile it never fires, because Kubernetes already rejects every key
 type that the baseline profile would flag.
 
-The [Kyverno policy](/guides/kyverno-policies/) `pqc-pod-certificate-ecdsa-p384-only` does the
+The [Kyverno policy](/guides/kyverno-policies) `pqc-pod-certificate-ecdsa-p384-only` does the
 same in the strict profile, and is switched to Deny in `strict-enforce`. It needs Kyverno to see
 pods and workloads, so check the webhook load on a large cluster before you enforce it.
 
 ## Related
 
-- [Certificate key choices with cert-manager](/guides/certificate-keys/)
-- [Service mesh mTLS](/guides/service-mesh/)
+- [Certificate key choices with cert-manager](/guides/certificate-keys)
+- [Service mesh mTLS](/guides/service-mesh)

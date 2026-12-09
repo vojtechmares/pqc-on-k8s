@@ -68,7 +68,7 @@ elliptical curves P-384 and P-256, and "Protocol versions, ciphers, and elliptic
 specified in the table above aren't supported and won't be negotiated." I found no post-quantum
 option. For traffic that must stay confidential for years, terminate TLS behind the load balancer
 with a controller that offers `X25519MLKEM768`, see
-[hybrid key exchange](/guides/hybrid-key-exchange/).
+[hybrid key exchange](/guides/hybrid-key-exchange).
 
 ## What the tools here check
 
@@ -84,5 +84,5 @@ the class `alb` are checked. The Kyverno policies are opt-in, in `policy/kyverno
 
 ## Related
 
-- [Hybrid key exchange on your ingress](/guides/hybrid-key-exchange/)
-- [TLS versions and cipher suites](/guides/tls-settings/)
+- [Hybrid key exchange on your ingress](/guides/hybrid-key-exchange)
+- [TLS versions and cipher suites](/guides/tls-settings)

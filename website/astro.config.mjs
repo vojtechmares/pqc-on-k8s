@@ -11,8 +11,10 @@ import { gitDates, sourceOf } from './src/lib/git-dates.mjs';
 // (see wrangler.jsonc), so no Astro adapter is needed.
 export default defineConfig({
   site: 'https://www.pqc-on-k8s.dev',
-  trailingSlash: 'always',
-  build: { format: 'directory' },
+  // URLs have no trailing slash: /guides/cli is built to guides/cli.html. wrangler.jsonc drops
+  // the slash in the same way when it serves the files.
+  trailingSlash: 'never',
+  build: { format: 'file' },
   // Compression drops the space before an inline link that starts on a new
   // line in a template ("See the<a>references</a>"). Pages are small, keep it off.
   compressHTML: false,
