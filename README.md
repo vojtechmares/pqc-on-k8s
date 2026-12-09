@@ -35,6 +35,7 @@ it was used for.
 | --- | --- |
 | [`policy/`](policy/) | Kyverno `ValidatingPolicy` manifests (CEL) for cert-manager Certificates, for cert-manager annotations on Ingress, Gateway, HTTPRoute and controller specific resources, for pod certificates, and opt-in checks for service meshes, cluster meshes, the control plane, AWS load balancers, databases, brokers and gateways. |
 | [`cli/`](cli/) | `pqc-check`, a standalone Go binary that applies the same rules to a cluster or manifest files, for clusters without Kyverno. |
+| [`skills/`](skills/pqc-k8s-readiness/) | `pqc-k8s-readiness`, an agent skill for Claude Code, Codex, Cursor, Pi and other agents. It applies the same rules with kubectl, jq and openssl, asks how you deploy, and fixes only what you approve, through GitOps or your deploy scripts. |
 | [`website/`](website/) | The Astro site with guides on hybrid key exchange, cipher suites, per-controller settings, service meshes, encryption between nodes and clusters, pod certificates, the control plane, Secrets at rest, cloud load balancers, databases and brokers, backend TLS and image signing keys. Hosted on Cloudflare Workers. |
 
 > **Gateway API implementations: only conformant ones are referenced.** The website and these
@@ -89,6 +90,9 @@ pqc-check --inspect-secrets      # also read the certificates of referenced Secr
 
 # install the Kyverno policies in Audit mode (Kyverno 1.20 or newer)
 kubectl apply -k policy/kyverno
+
+# or let a coding agent run the checks and fix what you approve
+npx skills@latest add vojtechmares/pqc-on-k8s
 ```
 
 ## Development
@@ -96,6 +100,7 @@ kubectl apply -k policy/kyverno
 ```sh
 make test         # CLI tests and the CEL checks of the policies
 make build-cli    # build bin/pqc-check from this checkout
+make test-skill   # the agent skill's rules against pqc-check on the fixtures
 make website      # install and build the site
 ```
 
@@ -115,6 +120,13 @@ so Go's test cache would not notice that they changed.
   `kyverno test policy/tests` from the repository root.
 - **Not verified:** the CLI has not been run against a live cluster. Its cluster code is tested
   with client-go's fake dynamic client and a stub discovery client, and the rest against manifests.
+- The agent skill's scripts (`skills/pqc-k8s-readiness/scripts`) were compared with `pqc-check` on
+  2026-12-08. They found the same findings, rule for rule and resource for resource, on three
+  inputs: the fixtures in `policy/tests/fixtures` with both profiles; extra files for kubeadm, the
+  kubelet, encryption at rest, k0s, Talos, the issuer keys, CA bundles, image signing keys and
+  Secrets; and a kind cluster with cert-manager, with secret inspection. They ran with OpenSSL 4.1
+  and LibreSSL 3.3, and with yq and with PyYAML. `npx skills@latest add <path> --list` found the
+  skill. How each agent follows `SKILL.md` was not tested across agents.
 - The Cloudflare Workers config was exercised locally with `wrangler dev` only. Nothing is
   deployed and the apex to `www` redirect is a manual dashboard step, see `website/README.md`.
 - The controller lists on the website rest on two kinds of evidence. Usage: the CNCF end user
@@ -181,6 +193,11 @@ so Go's test cache would not notice that they changed.
   them yet.
 - `go install pqc-on-k8s.dev/cli/pqc-check` works only once the repository is public and the
   site is deployed, because the site serves the module's import path.
+- The agent skill's `checks.jq` is a third copy of the rules, next to the Go CLI and the CEL
+  policies. A rule change has to be made in all three.
+- `npx skills add vojtechmares/pqc-on-k8s` installs what is on the default branch, so the skill is
+  installable once it is merged there. skills.sh lists a skill after people install it with the
+  CLI. There is no submission step.
 - Istio: the workload key settings are read from the mesh configuration only. A pod's
   `proxy.istio.io/config` annotation and `ProxyConfig` resources can override them, and a missing
   mesh wide `STRICT` `PeerAuthentication` is not reported.
