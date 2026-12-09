@@ -4,7 +4,7 @@ A standalone Go tool that finds weak TLS certificate and cluster keys in Kuberne
 load balancer, database and gateway settings that leave traffic without post-quantum protection,
 for clusters where Kyverno is not installed. It applies the same rules as the policies in `../policy`.
 
-Full documentation: <https://www.pqc-on-k8s.dev/guides/cli/>
+Full documentation: <https://www.pqc-on-k8s.dev/guides/cli>
 
 ## Install
 

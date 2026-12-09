@@ -4,7 +4,7 @@ Kyverno policies for post-quantum readiness of TLS in Kubernetes. They are CEL b
 `ValidatingPolicy` resources (`policies.kyverno.io/v1`, Kyverno 1.20 or newer). The older
 `ClusterPolicy` type is deprecated, so none are provided.
 
-Full documentation: <https://www.pqc-on-k8s.dev/guides/kyverno-policies/>
+Full documentation: <https://www.pqc-on-k8s.dev/guides/kyverno-policies>
 
 ## Layout
 
