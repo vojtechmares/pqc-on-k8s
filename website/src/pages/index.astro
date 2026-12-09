@@ -168,7 +168,7 @@ const facts = [
       </p>
     </Section>
 
-    <Section id="tools" title="What is in here" num={2} label="3 parts">
+    <Section id="tools" title="What is in here" num={2} label="4 parts">
       <ul>
         <li class={linkItem}>
           <div class={itemSide}>
@@ -195,6 +195,17 @@ const facts = [
         </li>
         <li class={linkItem}>
           <div class={itemSide}>
+            <p class={ui.label}>skills/</p>
+            <h3 class={ui.h3}><a class={linkItemTitle} href="/guides/agent-skill">pqc-k8s-readiness, an agent skill</a></h3>
+          </div>
+          <p class="max-w-measure">
+            The same rules for coding agents such as Claude Code, Codex, Cursor and Pi, with kubectl,
+            jq and openssl. It asks how you deploy, traces findings to your manifests, Helm charts or
+            Kustomize overlays, and fixes only what you approve, through GitOps or your deploy scripts.
+          </p>
+        </li>
+        <li class={linkItem}>
+          <div class={itemSide}>
             <p class={ui.label}>guides</p>
             <h3 class={ui.h3}><a class={linkItemTitle} href="/guides/hybrid-key-exchange">Key exchange and ciphers</a></h3>
           </div>
@@ -215,7 +226,7 @@ const facts = [
       </ul>
     </Section>
 
-    <Section id="quick" title="Quick start" num={3} label="3 steps">
+    <Section id="quick" title="Quick start" num={3} label="4 steps">
       <p class={para}>Install the CLI. Then, in a checkout of this repository, scan manifests without touching a cluster:</p>
       <pre class={ui.pre}><code>go install pqc-on-k8s.dev/cli/pqc-check@latest
 pqc-check -f policy/tests/fixtures</code></pre>
@@ -235,6 +246,11 @@ pqc-check -f policy/tests/fixtures</code></pre>
       <pre class={ui.pre}><code>pqc-check --inspect-secrets</code></pre>
       <p class={para}>Install the Kyverno policies in audit mode (Kyverno 1.20 or newer):</p>
       <pre class={ui.pre}><code>kubectl apply -k policy/kyverno</code></pre>
+      <p class={para}>
+        Or hand the checks to your coding agent with the <a href="/guides/agent-skill">agent skill</a>,
+        which also proposes fixes and applies the ones you approve:
+      </p>
+      <pre class={ui.pre}><code>npx skills@latest add vojtechmares/pqc-on-k8s</code></pre>
 
       <div class:list={[ui.note, 'mt-12']}>
         <strong class={ui.noteTitle}>What this does not do</strong>

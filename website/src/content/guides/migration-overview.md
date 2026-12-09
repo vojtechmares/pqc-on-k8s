@@ -59,7 +59,8 @@ The order matters. The first steps are cheap and the later ones depend on your v
 
 1. **Inventory.** Find out which certificates, keys and TLS endpoints you have. Run
    [`pqc-check`](/guides/cli) against your clusters. It reports weak keys even where
-   cert-manager is not the issuer, if you let it read the referenced Secrets.
+   cert-manager is not the issuer, if you let it read the referenced Secrets. Or have a coding
+   agent run the same checks with the [agent skill](/guides/agent-skill).
 2. **Stop creating weak keys.** cert-manager issues RSA 2048 when you do not say otherwise. Fix
    that in your Certificates and in the annotations on your Ingresses and Gateways, then keep it
    fixed with the [Kyverno policies](/guides/kyverno-policies). See

@@ -155,7 +155,9 @@ annotation on them. Routes created by cert-manager's own HTTP-01 solver are skip
 
 A policy sees one resource. It cannot follow a reference from a Traefik `IngressRoute` or a Contour
 `HTTPProxy` to the Secret and Certificate behind it, so it cannot tell you that route serves an RSA
-2048 certificate. The [`pqc-check` CLI](/guides/cli) does that. Run both.
+2048 certificate. The [`pqc-check` CLI](/guides/cli) does that. Run both. The
+[agent skill](/guides/agent-skill) can run these policies with the Kyverno CLI as a cross-check,
+and install them through your GitOps repository or deploy scripts.
 
 ## Testing
 

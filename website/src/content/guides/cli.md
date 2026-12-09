@@ -34,6 +34,9 @@ the Certificate that fills them. With `--inspect-secrets` it also reads the cert
 Secret itself and checks the real key and signature algorithm. See the
 [controller matrix](/guides/controller-matrix) for what is covered.
 
+The [agent skill](/guides/agent-skill) applies the same rules from inside a coding agent, with
+kubectl, jq and openssl, and goes on to fix what it finds with your approval.
+
 ## Install
 
 Needs Go 1.27 or newer:
