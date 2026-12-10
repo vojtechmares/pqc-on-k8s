@@ -99,7 +99,9 @@ spec:
 The same annotations work on a Gateway. cert-manager documents them for
 [Ingress](https://cert-manager.io/docs/usage/ingress/) and
 [Gateway](https://cert-manager.io/docs/usage/gateway/). Annotation values are strings, so quote the
-size.
+size. I tested both with cert-manager 1.21.3: with these annotations the Certificate gets an ECDSA
+P-384 `privateKey`, and the issued key is P-384. Without them the key is RSA 2048, and so is one
+from `kubernetes.io/tls-acme: "true"` with a default issuer. I did not test ListenerSet.
 
 ## Annotations that do nothing
 
@@ -107,6 +109,7 @@ cert-manager's documentation describes annotations on Ingress and Gateway resour
 **not** describe reading certificate annotations from an `HTTPRoute`, a Traefik `IngressRoute`, a
 Contour `HTTPProxy` or the other controller specific resources. Annotations there are not an
 error, they simply have no effect, which can leave you believing a key size is set when it is not.
+In my test, annotations on an HTTPRoute created no Certificate at all.
 
 The policies and the CLI warn about them (rule `PQC003`). For these resources, create a
 `Certificate` with the key you want and reference its Secret from the route or proxy.

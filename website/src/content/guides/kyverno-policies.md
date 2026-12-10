@@ -36,7 +36,7 @@ The rule IDs match the [`pqc-check` CLI](/guides/cli), so findings from both too
 ## Install
 
 Everything runs in **Audit** mode by default, so nothing is blocked while you look at the
-reports:
+reports. Audit never blocks a request, also when Kyverno is down:
 
 ```sh
 # baseline profile, Audit mode
@@ -44,16 +44,32 @@ kubectl apply -k policy/kyverno
 
 # add the controller specific warnings, only for the controllers you run
 kubectl apply -f policy/kyverno/controllers/traefik-annotations-no-effect.yaml
+kubectl apply -f policy/kyverno/controllers/kyverno-rbac.yaml
 
 # add the mesh checks, only for the meshes you run
 kubectl apply -f policy/kyverno/meshes/istio-peerauthentication-mtls.yaml
+kubectl apply -f policy/kyverno/meshes/kyverno-rbac.yaml
 ```
+
+Each directory has a `kyverno-rbac.yaml` with a ClusterRole that lets Kyverno's reports
+controller read the resources its policies check. The directory's `kustomization.yaml` includes
+it, so `kubectl apply -k` brings it. When you apply a single file, also apply that directory's
+`kyverno-rbac.yaml`. Without it Audit mode writes no reports for those resources. Deny at
+admission works without it. The `platform/` policies need none.
 
 Look at what would be flagged:
 
 ```sh
 kubectl get policyreport,clusterpolicyreport -A | grep -i pqc
 ```
+
+Kyverno writes a report for a resource when it is created or changed. For a resource that existed
+before the policy it depends on Kyverno's background scan, and with Kyverno 1.20 that was not
+reliable in my tests: some existing Ingresses had a report within seconds, others none after
+several minutes, even with the scan interval
+(`features.backgroundScan.backgroundScanInterval` in the Helm chart, one hour by default) set to
+one minute. An update to the resource always produced the report at once, so touch the resources
+you want to see, for example with `kubectl annotate ingress --all -A pqc-on-k8s.dev/scan=1 --overwrite`.
 
 ## Profiles
 
@@ -71,6 +87,11 @@ certificate policy, which has Kyverno look at every pod and workload that is cre
 
 Move to Deny in steps: run Audit, fix what the reports show, then switch. Deny rejects
 `CREATE` and `UPDATE` of the matched resources, which includes renewals that touch a Certificate.
+
+All policies set `failurePolicy: Ignore`, also the enforce profiles. If Kyverno cannot be reached,
+the request goes through unchecked. I chose this because the default `Fail` made Kyverno's webhook
+reject matched requests whenever Kyverno was unreachable, which I saw during a k0s restart when a
+ConfigMap could not be updated. To fail closed, set `failurePolicy: Fail` in the policy you want.
 
 ## Service mesh and cluster mesh checks
 
@@ -134,6 +155,20 @@ static Pods. Managed clusters, K3s and k0s run the API server without a Pod. The
 aggregated APIs, the service account issuer keys and image signing keys are PEM or JSON Web Keys,
 which these policies do not decode: the [`pqc-check` CLI](/guides/cli) checks them.
 
+Kyverno's Helm chart leaves `kube-system` out of its admission webhooks and its resource filters.
+With these defaults the platform policies are not evaluated at admission for objects in
+`kube-system`. Only the background scan, which skips these filters, covers them there: it reported
+`kubeadm-config` in my tests, but see above on how reliable the background scan was. To have them
+evaluated at admission, install Kyverno with these Helm values, which I verified:
+
+```yaml
+config:
+  resourceFiltersExcludeNamespaces: [kube-system]
+  webhooks:
+    namespaceSelector:
+      matchExpressions: []
+```
+
 ## How the policies decide
 
 **Certificates.** `spec.privateKey.algorithm` defaults to `RSA` and `spec.privateKey.size` defaults to
@@ -175,8 +210,14 @@ also has `kyverno-test.yaml` files for the Certificate policies:
 kyverno test policy/tests
 ```
 
-> Those Kyverno CLI test files were written for Kyverno CLI 1.20 but have **not been run yet**. If
-> `kyverno test` rejects them, the Go tests above still cover the logic. Please report what breaks.
+With Kyverno CLI 1.20.0, all 18 tests pass. Because the kustomizations also render the ClusterRoles
+of `kyverno-rbac.yaml`, `kyverno apply` needs a file with only the policies, and with the ClusterRoles
+in it the CLI loads none and reports no error. I also ran every fixture through `kyverno apply`
+without a cluster. Those results match `cases.yaml`, except for Gateway API `Gateway`, Istio
+`Gateway`, Consul `Mesh` and `ProxyDefaults`, `Pomerium` and AWS `IngressClassParams`. Without a
+cluster the CLI guesses the resource names of these kinds wrongly (`gatewaies`, `meshs`,
+`proxydefaultses`, `pomeriums`, `ingressclassparamses`), so it applies no policy to them. In a
+real Kyverno every fixture is admitted or denied as `cases.yaml` says, for both profiles.
 
 The Go tests read policy files that sit outside their module, so Go's test cache does not notice
 edits. Always run them with `-count=1`, which `make test-policy` does.

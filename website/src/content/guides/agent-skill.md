@@ -140,8 +140,11 @@ ConfigMaps is not parsed, and the report lists those ConfigMaps to check by hand
   [`openssl s_client` test](/guides/hybrid-key-exchange#verify-what-you-actually-serve) for
   endpoints.
 - With the Kyverno CLI 1.20.0, `kyverno apply --cluster` evaluated no resources with these
-  policies. The Gateway key policy was also not evaluated for Gateway resources given as files. So
-  the skill passes the CLI resource files, and treats its results as a cross-check.
+  policies. Given as files, `Gateway` (Gateway API and Istio), Consul `Mesh` and `ProxyDefaults`,
+  Pomerium and AWS `IngressClassParams` get no policy result. Without a cluster the CLI guesses
+  their resource names from the kind (`gatewaies` and so on), so the Gateway key policy is not
+  evaluated for Gateway files. So the skill passes the CLI resource files, and treats its results
+  as a cross-check.
 - Agents differ in how they ask questions, run commands and keep state. The skill asks in the chat
   when an agent has no question tool. It sets its variables again in every command, because some
   agents start a new shell for each one.

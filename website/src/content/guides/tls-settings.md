@@ -111,10 +111,10 @@ documentation for post-quantum key exchange in Kong.
 ### Envoy Gateway
 
 [`ClientTrafficPolicy`](https://gateway.envoyproxy.io/docs/api/extension_types/) has client TLS
-settings with `minVersion` (default TLS 1.2), `maxVersion`, `ciphers`, `ecdhCurves`,
-`signatureAlgorithms` and `alpnProtocols`. The exact path of those settings inside the policy
-was not confirmed while writing this guide, so check the API reference for your version before you
-copy anything.
+settings under `spec.tls`: `minVersion` (default TLS 1.2), `maxVersion`, `ciphers`, `ecdhCurves`,
+`signatureAlgorithms` and `alpnProtocols`. I tested with Envoy Gateway 1.10.0. `ecdhCurves: [X25519]`
+removes the hybrid group, `ecdhCurves: [X25519MLKEM768, X25519]` keeps it, and `maxVersion: "1.2"`
+gives TLS 1.2.
 
 ### ingress-nginx (retired)
 

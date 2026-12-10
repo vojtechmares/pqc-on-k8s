@@ -53,6 +53,9 @@ and certificates keep their keys until you replace them, so changing the field o
 cluster needs a planned rotation. kubeadm stores the configuration in the ConfigMap
 `kubeadm-config` in `kube-system`, which is where the checks read it.
 
+The kubelet's self-signed serving certificate, `/var/lib/kubelet/pki/kubelet.crt`, is not one of
+these. The kubelet creates it itself, so it stays RSA 2048 even with `ECDSA-P384`.
+
 | Profile | Accepts |
 | --- | --- |
 | Baseline | Everything except an unset field and `RSA-2048`. |
@@ -107,7 +110,8 @@ without `4587`, `4588` or `4589` turns the hybrid key exchange off for that serv
 
 None of the installers on the [distribution page](/guides/distributions) sets a list, so the
 Go defaults apply unless you add one. That page shows where each one takes the flags and the
-kubelet configuration.
+kubelet configuration. On K3s the flag does not change the port that clients connect to, so check
+the distribution page before you rely on it there.
 
 The [Kubernetes blog](https://kubernetes.io/blog/2025/07/18/pqc-in-k8s/) also warns about version
 skew. Its example is kubectl 1.33, built with Go 1.24, and an API server 1.32, built with Go 1.23:

@@ -53,7 +53,7 @@ lists them as Conformant. Ingress controllers are listed whatever their Gateway 
 | [Traefik](https://doc.traefik.io/traefik/security/tls-algorithms/) | Documented, on by default | Built on Go, so it negotiates the hybrid exchange with TLS 1.3 clients that offer it. `X25519MLKEM768` is in the Go defaults since Go 1.24, and [Go 1.26](https://go.dev/doc/go1.26) added `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`. Setting `curvePreferences` replaces that default list, see below. |
 | [NGINX Ingress Controller and NGINX Gateway Fabric](https://blog.nginx.org/blog/pqc-nginx) | Documented | "NGINX Open Source supports it by default when it uses OpenSSL 3.5 or later." Which OpenSSL your image uses depends on the image variant and version, see the NGINX post. |
 | Istio ingress gateway | Documented as opt-in, on by default from 1.32 per the source code | Istio 1.27 added [`COMPLIANCE_POLICY=pqc`](https://istio.io/latest/news/releases/1.27.x/announcing-1.27/change-notes/), which requires `X25519MLKEM768` and TLS 1.3. Istio 1.32 added an [`ecdhCurves` field](https://istio.io/latest/docs/reference/config/networking/gateway/) per server, and its proxies are built on Envoy 1.40.3, which [offers `X25519MLKEM768` by default](https://www.envoyproxy.io/docs/envoy/v1.40.0/version_history/v1.40/v1.40.0). See [service mesh mTLS](/guides/service-mesh#istio-require-the-hybrid-key-exchange). |
-| [Envoy Gateway](https://gateway.envoyproxy.io/docs/api/extension_types/) | Field exists, support not confirmed | `ClientTrafficPolicy` has an `ecdhCurves` setting. I found no official statement on `X25519MLKEM768`. |
+| [Envoy Gateway](https://gateway.envoyproxy.io/docs/api/extension_types/) | Tested with 1.10.0 | Envoy Gateway 1.10.0 deploys Envoy 1.40.2. Without a `ClientTrafficPolicy` it negotiated `X25519MLKEM768` with clients in my test. The list is set with `spec.tls.ecdhCurves` of `ClientTrafficPolicy`, see [TLS settings](/guides/tls-settings#envoy-gateway). |
 | GKE Gateway | Documented, on by default | The `gke-l7-global-external-managed`, `gke-l7-regional-external-managed` and `gke-l7-rilb` classes [create Application Load Balancers](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/gateway-api), and Google Cloud documents `X25519MLKEM768` for those load balancers as ["enabled by default since October 2026"](https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls). An SSL policy can defer it. |
 | HAProxy | Documented for HAProxy builds, not confirmed for the ingress controller | [HAProxy writes](https://www.haproxy.com/blog/how-to-enable-post-quantum-cryptography-and-tls-termination-with-haproxy) that HAProxy Enterprise 3.2 and later and HAProxy Community 3.3 and later support hybrid key exchange, but only "when HAProxy is built by us", for Enterprise or the Community Performance Packages. The post does not mention the Kubernetes ingress controller image. |
 | Cilium | Not by default | Cilium 1.20.5 ships Envoy 1.39.6 for Ingress and Gateway API, whose default curves are `X25519` and `P-256`. I found no Cilium setting or documentation for the hybrid group. |
@@ -86,9 +86,15 @@ spec:
     - SecP384r1MLKEM1024
 ```
 
+I tested this example with Traefik 3.7.19. It refused X25519-only and TLS 1.2 clients and accepted
+`X25519MLKEM768` and `SecP384r1MLKEM1024`.
+
 Check your client mix before you do this. Older operating systems, older Java runtimes and tools
-built on older TLS libraries only offer classical curves and will be refused. Traefik logs a
-warning when a `curvePreferences` list contains no post-quantum group.
+built on older TLS libraries only offer classical curves and will be refused. From Traefik v3.7.21
+and v3.8.1, Traefik logs a warning when a `curvePreferences` list contains no post-quantum group.
+It logs it at WARN, and Traefik's default log level is ERROR, so set `log.level` to WARN or lower to
+see it. I checked this in Traefik's source and on v3.8.1, where the warning reads
+"curvePreferences contains no post-quantum key exchange". Traefik 3.7.19 and 3.8.0 do not have it.
 
 ### Istio ingress gateway
 

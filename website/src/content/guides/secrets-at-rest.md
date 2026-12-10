@@ -54,6 +54,9 @@ applies to what is written, so rewrite the existing Secrets once, as the documen
 kubectl get secrets --all-namespaces -o json | kubectl replace -f -
 ```
 
+I checked this on K3s. After `--secrets-encryption` was turned on later, existing Secrets were
+encrypted once they had been rewritten.
+
 With a local AES provider, use 32 byte keys. AES-256 gives a larger safety margin than AES-128
 and is what CNSA 2.0 names, see [TLS settings](/guides/tls-settings). The strict profile flags
 shorter keys.
@@ -66,7 +69,7 @@ shorter keys.
 | K3s | Not encrypted | `--secrets-encryption`, with `aescbc` by default or `secretbox` through `--secrets-encryption-provider`, and 32 byte keys. |
 | RKE2 | Encrypted with `aescbc` | `--secrets-encryption-provider secretbox` to switch. |
 | Talos Linux | Encrypted with `secretbox` | The `KubeEtcdEncryptionConfig` document in Talos 1.14. |
-| k0s | Not encrypted, no setting | Write the configuration on every controller and pass it in `spec.api.extraArgs`. |
+| k0s | Not encrypted, no setting | Write the configuration on every controller and pass it in `spec.api.extraArgs`. k0s runs the API server as the user `kube-apiserver`, which must be able to read the file, for example as its owner with mode 600. With the file owned by root and mode 600, the API server does not start. |
 
 Details and sources are in [control plane settings per distribution](/guides/distributions).
 

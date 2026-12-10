@@ -48,8 +48,9 @@ spec:
 [Envoy 1.40](https://www.envoyproxy.io/docs/envoy/v1.40.0/version_history/v1.40/v1.40.0) "Added
 X25519MLKEM768 (hybrid post-quantum key exchange) to the default ECDH curves for both upstream and
 downstream TLS connections (including FIPS builds)". Earlier Envoy versions default to classical
-curves. I did not confirm which Envoy version Envoy Gateway 1.10 ships, so set `ecdhCurves`
-explicitly until you have checked.
+curves. Envoy Gateway 1.10.0 deploys Envoy 1.40.2. The CRD accepts `X25519MLKEM768` in
+`ecdhCurves` of `EnvoyProxy`, but I did not test the handshake to a backend, so I cannot say which
+group a backend gets. Set `ecdhCurves` explicitly and test the backend connection.
 
 ## Istio
 

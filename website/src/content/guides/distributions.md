@@ -9,7 +9,10 @@ order: 9
 
 The [control plane guide](/guides/control-plane) explains which keys and settings matter. Where
 you change them depends on the installer. I read each one's source and documentation on
-8 December 2026, at the versions in the table, and did not install any of them.
+8 December 2026, at the versions in the table. On 9 December 2026 I installed kubeadm (Kubernetes
+1.37.3), K3s, RKE2 and k0s at those versions, and tested what this page says about them. I did
+not install Talos Linux. Every row of both tables was confirmed on those four, and `pqc-check`
+saw what the second table says on each.
 
 | Installer | Version read | Cluster CAs | Service account key | Setting for the key type | Secrets at rest by default |
 | --- | --- | --- | --- | --- | --- |
@@ -23,7 +26,8 @@ The baseline profile flags every RSA 2048 key in this table. The strict profile 
 P-384, which no installer creates by default.
 
 None of them sets a curve list for Kubernetes components, and all of them build with Go 1.26 or
-newer, so the API server and the kubelets offer `X25519MLKEM768` by default. Some set a minimum
+newer, so the API server and the kubelets offer `X25519MLKEM768` by default. On kubeadm, K3s,
+RKE2 and k0s they negotiate it by default. Some set a minimum
 TLS version or TLS 1.2 cipher suites. Neither removes the hybrid key exchange, which is part of
 TLS 1.3.
 
@@ -46,6 +50,12 @@ kubeadm's `encryptionAlgorithm` sets the key type of everything it creates, see
 `ClusterConfiguration` under `apiServer`, `controllerManager` and `scheduler` `extraArgs`, and
 kubelet settings in a `KubeletConfiguration`, which kubeadm keeps in the `kubelet-config`
 ConfigMap. Encryption at rest is yours to set up, see [Secrets at rest](/guides/secrets-at-rest).
+
+kubeadm writes `encryptionAlgorithm: RSA-2048` into `kubeadm-config` by default. With
+`encryptionAlgorithm: ECDSA-P384` it creates ECDSA P-384 keys for the CAs, the certificates and
+`sa.key`, with one exception. The kubelet's self-signed serving certificate,
+`/var/lib/kubelet/pki/kubelet.crt`, is still RSA 2048. The kubelet creates it itself, and the
+setting does not apply to it.
 
 ## K3s and RKE2
 
@@ -82,13 +92,21 @@ its [certificate documentation](https://docs.rke2.io/security/certificates) show
 stays in the file, and in `/openid/v1/jwks`, so that existing tokens keep working. Remove it with
 a later rotation, once the tokens it signed have expired.
 
+I ran the K3s commands with 4096 bits. `/openid/v1/jwks` then held the RSA 4096 key and the RSA
+2048 key, new tokens were signed with the 4096 key, and old tokens still worked.
+
 **Cluster CAs.** Both accept your own CA files in `/var/lib/rancher/k3s/server/tls` (or
 `/var/lib/rancher/rke2/server/tls`) before the first start, and `certificate rotate-ca --path`
 replaces them later, without disruption while the root CA stays the same. Their example script,
 [`generate-custom-ca-certs.sh`](https://github.com/k3s-io/k3s/blob/v1.37.3%2Bk3s1/contrib/util/generate-custom-ca-certs.sh),
 creates an RSA 4096 root and intermediate, ECDSA P-256 cluster CAs with
 `openssl ecparam -name prime256v1`, and an RSA 2048 `service.key`. For the strict profile, change
-the curve to `secp384r1`. I did not test K3s or RKE2 with P-384 CAs.
+the curve to `secp384r1` for the cluster CAs, and generate the root and intermediate keys with
+`openssl ecparam -name secp384r1` too. I tested K3s with only the cluster CA curve changed. The
+cluster came up with P-384 CAs, but `kube-root-ca.crt` held the chain of three certificates,
+including the RSA 4096 intermediate and root, so the strict profile still flagged it. The serving
+certificate that K3s issues on 6443 from these CAs is still ECDSA P-256. I did not test RKE2 with
+custom CAs.
 
 ### TLS and curves
 
@@ -100,6 +118,13 @@ Component flags go in `/etc/rancher/k3s/config.yaml`, or a file in `config.yaml.
 kube-apiserver-arg:
   - "tls-curve-preferences=4588,23"
 ```
+
+On RKE2 the flag changes what clients get: `23` alone removes the hybrid group, and `4588,23`
+keeps it. **On K3s it does not.** Clients connect to port 6443, which K3s's own supervisor serves.
+It proxies to kube-apiserver on `127.0.0.1:6444`, and the flag changes only that 6444 listener.
+In my test, port 6443 kept Go's defaults with `X25519MLKEM768` even with `tls-curve-preferences=23`.
+The same flag passed as `tls-min-version` did reach 6443. On K3s a curve list in
+`kube-apiserver-arg` therefore does not change what clients get.
 
 The kubelet has no curve flag, only `tlsCurvePreferences` in its configuration file. Both
 recommend a drop-in file in `/var/lib/rancher/k3s/agent/etc/kubelet.conf.d/` (RKE2:
@@ -114,7 +139,9 @@ tlsCurvePreferences: [4588, 23]
 ```
 
 K3s sets a default list of TLS 1.2 cipher suites for the API server when `tls-cipher-suites` is
-not given, all ECDHE with AES-GCM or ChaCha20, and no curve list.
+not given, all ECDHE with AES-GCM or ChaCha20, and no curve list. I checked that its API server
+accepts only these suites with TLS 1.2. The kubelet drop-in above worked in my tests on K3s and
+RKE2.
 
 ### Encryption at rest
 
@@ -122,7 +149,9 @@ K3s encrypts Secrets only with `--secrets-encryption`: "Secrets-encryption canno
 an existing server without restarting it", see
 [K3s secrets encryption](https://docs.k3s.io/security/secrets-encryption). RKE2 turns it on
 unconditionally. When you turn it on later, rewrite the existing Secrets so that they are
-encrypted too, see [Secrets at rest](/guides/secrets-at-rest). Both default to `aescbc`, offer `secretbox` with `--secrets-encryption-provider`,
+encrypted too, see [Secrets at rest](/guides/secrets-at-rest). In my test on K3s, Secrets created
+after turning it on were encrypted at once, and existing ones were encrypted after a
+`kubectl replace`. Both default to `aescbc`, offer `secretbox` with `--secrets-encryption-provider`,
 and generate 32 byte keys, so AES-256. The `secrets-encrypt` subcommand rotates the key.
 
 ### What pqc-check sees
@@ -228,7 +257,7 @@ in place instead.
 ### TLS and curves
 
 k0s sets `--tls-min-version=VersionTLS12` and a list of TLS 1.2 cipher suites on the API server,
-and the same in the kubelet's default worker profile. TLS 1.3 and the hybrid key exchange remain
+and `tlsMinVersion` and `tlsCipherSuites` in the default worker profile. TLS 1.3 and the hybrid key exchange remain
 available. Component flags go in the
 [ClusterConfig](https://docs.k0sproject.io/v1.37.3+k0s.0/configuration/), `k0s.yaml`, as
 `spec.api.extraArgs`, `spec.controllerManager.extraArgs` and `spec.scheduler.extraArgs`, and
@@ -246,10 +275,16 @@ spec:
         tlsCurvePreferences: [4588, 23]
 ```
 
+I tested this example with `name: default`. k0s wrote the list into the ConfigMap
+`worker-config-default-1.37`. The kubelet reads its profile when it starts, so restart the worker
+after the ConfigMap changes. On a controller that also runs a worker, restart the k0s service.
+
 With dynamic configuration, "All the configuration options EXCEPT options under `spec.api` and
 `spec.storage` are dynamically reconciled", see
 [dynamic configuration](https://docs.k0sproject.io/v1.37.3+k0s.0/dynamic-configuration/), so API
-server flags stay in the file on each controller.
+server flags stay in the file on each controller. In my test a change to the in-cluster
+ClusterConfig reached the ConfigMap without restarting the controller. That in-cluster copy has no
+`spec.api`.
 
 ### Encryption at rest
 
@@ -262,6 +297,10 @@ spec:
     extraArgs:
       encryption-provider-config: /etc/k0s/encryption-config.yaml
 ```
+
+k0s runs the API server as the system user `kube-apiserver`, so that user has to read the file.
+In my test, with the file owned by root and mode 600 the API server did not start. Owned by
+`kube-apiserver` with mode 600 it started, and new Secrets were encrypted.
 
 ### What pqc-check sees
 
