@@ -49,8 +49,9 @@ Until the move, the controller's
 holds the TLS settings: `ssl-protocols` (default `TLSv1.2 TLSv1.3`), `ssl-ciphers` and
 `ssl-ecdh-curve` (default `auto`). Keep TLS 1.3 in `ssl-protocols`, as the hybrid groups need it.
 If you set `ssl-ecdh-curve` yourself, make sure `X25519MLKEM768` is in it. NGINX offers the group
-by default when it is built with OpenSSL 3.5 or later. Which OpenSSL your ingress-nginx image has
-was not checked, so test it, see below.
+by default when it is built with OpenSSL 3.5 or later. The website checked the v1.15.1 image: it is
+built with OpenSSL 3.5.5, and its nginx negotiated `X25519MLKEM768` by default. Test the image you
+run, see below.
 
 Never add TLS 1.0 or 1.1 to `ssl-protocols`. For TLS 1.2, `ssl-ciphers` should allow only ECDHE
 with an AEAD cipher, such as `ECDHE-ECDSA-AES256-GCM-SHA384` and
@@ -69,6 +70,33 @@ annotations move with you to the next controller.
 
 ::: {.include src="shared/verify-tls.md"}
 :::
+
+That test shows what one client gets. To see what your clients negotiate, add
+[`$ssl_curve`](https://nginx.org/en/docs/http/ngx_http_ssl_module.html#var_ssl_curve) to the
+access log. The ConfigMap's
+[`log-format-upstream`](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/configmap/#log-format-upstream)
+replaces the whole format, so append it to the default:
+
+```yaml
+log-format-upstream: >-
+  $remote_addr - $remote_user [$time_local] "$request" $status
+  $body_bytes_sent "$http_referer" "$http_user_agent" $request_length
+  $request_time [$proxy_upstream_name] [$proxy_alternative_upstream_name]
+  $upstream_addr $upstream_response_length $upstream_response_time
+  $upstream_status $req_id curve=$ssl_curve
+```
+
+Count the groups in the controller's output over a week, from your log collection, as
+`kubectl logs` returns only what the node still keeps:
+
+```sh
+kubectl logs -n ingress-nginx -l app.kubernetes.io/component=controller \
+  --tail=-1 | grep -o 'curve=[^ ]*' | sort | uniq -c
+```
+
+The v1.15.1 image runs nginx 1.27.1, which logs the hybrid group by its number, `0x11ec`. Values
+such as `X25519` or `prime256v1` are clients without it. A line is a request, not a client, so
+check the user agents behind them.
 
 ## Keep it checked
 

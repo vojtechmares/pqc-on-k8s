@@ -43,6 +43,34 @@ version you run against the NGINX post, and upgrade to one that ships OpenSSL 3.
 ::: {.include src="shared/verify-tls.md"}
 :::
 
+That test shows what one client gets. To see what your clients negotiate, add
+[`$ssl_curve`](https://nginx.org/en/docs/http/ngx_http_ssl_module.html#var_ssl_curve) to the
+access log format in the
+[`NginxProxy`](https://docs.nginx.com/nginx-gateway-fabric/how-to/data-plane-configuration/)
+resource, from NGINX Gateway Fabric 2.3.0. The format replaces the default one:
+
+```yaml
+spec:
+  logging:
+    accessLog:
+      format: >-
+        $remote_addr - $remote_user [$time_local] "$request" $status
+        $body_bytes_sent "$http_referer" "$http_user_agent"
+        curve=$ssl_curve
+```
+
+NGINX runs in a pod of its own for each Gateway. Count the groups in its output over a week, from
+your log collection, as `kubectl logs` returns only what the node still keeps:
+
+```sh
+kubectl logs -n <gateway-namespace> <gateway-pod> -c nginx \
+  | grep -o 'curve=[^ ]*' | sort | uniq -c
+```
+
+The website tested the nginx of the 2.9.2 image, which logs the hybrid group as
+`X25519MLKEM768`. Values such as `X25519` or `prime256v1` are clients without it. A line is a
+request, not a client, so check the user agents behind them.
+
 ## Fix the certificate keys
 
 Set the key in the cert-manager annotations on the `Gateway`, or in the Certificate whose Secret a

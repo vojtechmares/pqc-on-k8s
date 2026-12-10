@@ -71,6 +71,32 @@ For a `VirtualServer`, create a `Certificate` and name its Secret in `spec.tls.s
 ::: {.include src="shared/verify-tls.md"}
 :::
 
+That test shows what one client gets. To see what your clients negotiate, add
+[`$ssl_curve`](https://nginx.org/en/docs/http/ngx_http_ssl_module.html#var_ssl_curve) to the
+access log. The ConfigMap's
+[`log-format`](https://docs.nginx.com/nginx-ingress-controller/configuration/global-configuration/configmap-resource/)
+key replaces the whole format, so append it to the default:
+
+```yaml
+log-format: >-
+  $remote_addr - $remote_user [$time_local] "$request" $status
+  $body_bytes_sent "$http_referer" "$http_user_agent"
+  "$http_x_forwarded_for" curve=$ssl_curve
+```
+
+Count the groups in the controller's output over a week, from your log collection, as
+`kubectl logs` returns only what the node still keeps:
+
+```sh
+kubectl logs -n <namespace> <controller-pod> \
+  | grep -o 'curve=[^ ]*' | sort | uniq -c
+```
+
+The website tested the nginx of the 5.8.1 images, which logs the hybrid group as
+`X25519MLKEM768`. Values such as `X25519` or `prime256v1` are clients without it, which a curve
+list of only post-quantum groups would refuse. A line is a request, not a client, so check the
+user agents behind them.
+
 ## Keep it checked
 
 `pqc-check` follows `Ingress` and `VirtualServer` Secrets back to their Certificates. It does not
