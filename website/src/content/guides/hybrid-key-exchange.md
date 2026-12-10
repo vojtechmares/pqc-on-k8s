@@ -130,6 +130,35 @@ There is no setting to flip when the image is built with OpenSSL 3.5 or later, t
 by default. Check the image and version you run against the NGINX post linked in the table, then
 verify with OpenSSL. If you set `ssl_ecdh_curve` yourself, make sure `X25519MLKEM768` is in it.
 
+The OpenSSL test shows what one client gets. To see what your real clients negotiate, add
+[`$ssl_curve`](https://nginx.org/en/docs/http/ngx_http_ssl_module.html#var_ssl_curve) to the
+access log format. It needs nginx 1.21.5 and OpenSSL 3.0 or later, and logs the group of each
+request's TLS connection, or `-` for plain HTTP. Each controller takes the format in its own
+setting, and each setting replaces the whole format, so start from the format you log today:
+
+- **ingress-nginx:** the [`log-format-upstream`](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/configmap/#log-format-upstream)
+  key of the controller ConfigMap.
+- **NGINX Ingress Controller:** the [`log-format`](https://docs.nginx.com/nginx-ingress-controller/configuration/global-configuration/configmap-resource/)
+  key of the controller ConfigMap.
+- **NGINX Gateway Fabric:** `spec.logging.accessLog.format` in the
+  [`NginxProxy`](https://docs.nginx.com/nginx-gateway-fabric/how-to/data-plane-configuration/)
+  resource, from NGINX Gateway Fabric 2.3.0. NGINX runs in a pod of its own for each Gateway.
+
+Append `curve=$ssl_curve`, check that your log parser accepts the extra field, and count the
+values in the output of the pod that runs NGINX:
+
+```sh
+kubectl logs -n <namespace> <nginx-pod> | grep -o 'curve=[^ ]*' | sort | uniq -c
+```
+
+I ran the nginx from each image with this log format. The NGINX Ingress Controller 5.8.1 and
+NGINX Gateway Fabric 2.9.2 images log the hybrid group as `X25519MLKEM768`. ingress-nginx v1.15.1
+runs nginx 1.27.1 and logs the same group by its number, `0x11ec`. Values such as `X25519` or
+`prime256v1` are clients that a list with only post-quantum groups would refuse. A line is a
+request, not a client, so look at the user agents behind those values. Count a week of logs, so
+that weekly jobs show up, from your log collection: `kubectl logs` returns only what the node
+still keeps.
+
 ## Rollout notes
 
 - **Larger ClientHello.** The hybrid key exchanges add about 1.2 KB to the first handshake message, per
