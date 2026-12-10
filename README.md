@@ -110,19 +110,31 @@ make -C handbooks publish   # and copy them to the website for download
 `make test-policy` runs with `-count=1` on purpose. The policy files sit outside the Go module,
 so Go's test cache would not notice that they changed.
 
+`e2e/run.sh` runs the end-to-end tests on a disposable Ubuntu host that you reach as root over SSH,
+for example `e2e/run.sh -H root@<host> all`, or a single test such as `k3s`. Each test removes what
+it installed, and the host reboots after each one.
+
 ## What has and has not been verified
 
 - Verified: the Go CLI (unit tests, the shared fixtures in `policy/tests/fixtures` for both profiles, and real
   certificates generated on the fly), the CEL logic of every policy against those same fixtures,
   the kustomize profiles, the site build, its type check and its internal links.
-- **Not verified:** the policies have not been run inside a real Kyverno, and the
-  `kyverno-test.yaml` files in `policy/tests` have not been run with the Kyverno CLI. The CEL is
-  checked with `cel-go`, not with Kyverno itself. What was checked: the manifests against the
-  `ValidatingPolicy` v1 CRD schema of Kyverno v1.20.0, and the test files for consistent paths and
-  expected results. To run them yourself, install the Kyverno CLI 1.20 and run
-  `kyverno test policy/tests` from the repository root.
-- **Not verified:** the CLI has not been run against a live cluster. Its cluster code is tested
-  with client-go's fake dynamic client and a stub discovery client, and the rest against manifests.
+- Verified on a disposable Ubuntu 26.04 host with Kubernetes 1.37.3 and Kyverno 1.20.0: the policies
+  in a real Kyverno, where every fixture of `policy/tests/cases.yaml` is admitted or denied as
+  expected for both profiles, and `kyverno test policy/tests` with the Kyverno CLI 1.20.0, where all
+  18 tests pass. The `kyverno apply` results without a cluster differ for a few kinds, see the
+  [Kyverno guide](website/src/content/guides/kyverno-policies.md#testing).
+- The `e2e/` scripts install each piece on a disposable Ubuntu host and remove it again: the Kyverno
+  policies and CLI, cert-manager, Traefik, Envoy Gateway and Gateway API, and kubeadm, K3s, RKE2 and
+  k0s with their key and TLS settings. The CLI was also run against live kubeadm, K3s, RKE2 and k0s
+  clusters, and its findings matched the distribution tables.
+- Tested: the key exchange of Traefik 3.7.19 and Envoy Gateway 1.10.0, the curve warning of Traefik
+  3.8.1, and the certificate keys that cert-manager 1.21.3 creates for Ingress and Gateway. The
+  [hybrid key exchange guide](website/src/content/guides/hybrid-key-exchange.md) says which.
+- **Not verified:** the mesh, cloud load balancer, database and broker checks were not run against
+  those products, only their CRDs were used as stand-ins in the Kyverno tests. Talos Linux was not
+  installed. The CLI's cluster code is also tested with client-go's fake dynamic client and a stub
+  discovery client.
 - The agent skill's scripts (`skills/pqc-k8s-readiness/scripts`) were compared with `pqc-check` on
   2026-12-08. They found the same findings, rule for rule and resource for resource, on three
   inputs: the fixtures in `policy/tests/fixtures` with both profiles; extra files for kubeadm, the
@@ -162,13 +174,15 @@ so Go's test cache would not notice that they changed.
   read of `/openid/v1/jwks` was tested only against a fake client.
 - Kubernetes distributions: key types, default TLS flags, encryption at rest and where each takes
   component flags and kubelet settings were read on 2026-12-08 in the source and documentation of
-  K3s v1.37.3+k3s1, RKE2 v1.37.3+rke2r1, Talos Linux v1.14.7 and k0s v1.37.3+k0s.0. None of them
-  was installed, and supplying your own ECDSA P-384 CAs to them was not tested.
+  K3s v1.37.3+k3s1, RKE2 v1.37.3+rke2r1, Talos Linux v1.14.7 and k0s v1.37.3+k0s.0. kubeadm,
+  K3s, RKE2 and k0s were installed at those versions and their rows were tested. Talos Linux was
+  not installed. Supplying your own ECDSA P-384 CAs was tested on K3s only, and not on RKE2 or k0s.
 
 ## Known gaps and next steps
 
-- Run the policies and the Kyverno CLI tests against real Kyverno 1.20.
 - Kyverno 1.19 serves `ValidatingPolicy` as `policies.kyverno.io/v1beta1`. Not tested.
+- Not installed: the meshes, AWS load balancers, databases and brokers, and Talos Linux. Not tested:
+  ListenerSet, the TLS handshake from Envoy Gateway to a backend, and RKE2 and k0s with your own CAs.
 - Gloo specific resources are not in the registry. The HAProxy controllers were checked, see the website guide
   on covered controllers: no CRD field names a TLS Secret, and the default certificate set by the
   `ssl-certificate` ConfigMap setting or the `--default-ssl-certificate` flag is not followed.
@@ -213,8 +227,8 @@ so Go's test cache would not notice that they changed.
 - K3s and RKE2 configuration files have no `kind` and are not read with `-f`, and K3s and k0s run
   the API server without a Pod, so their component flags and encryption at rest are not visible in
   cluster mode. For k0s, `-f k0s.yaml` covers them.
-- The JDK in Strimzi's images, the Erlang/OTP in RabbitMQ's, the OpenSSL in PostgreSQL, NGINX
-  and Redis images, and the Envoy in Envoy Gateway 1.10 were not confirmed, and no check can see
+- The JDK in Strimzi's images, the Erlang/OTP in RabbitMQ's, and the OpenSSL in PostgreSQL, NGINX
+  and Redis images were not confirmed, and no check can see
   them. The key types of the CAs that Strimzi and individual webhooks create were not confirmed.
 - Not flagged, because their post-quantum status is unconfirmed or not a key exchange question:
   Cilium IPsec, Cilium ztunnel encryption and Submariner's `libreswan` cable driver. Consul

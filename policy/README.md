@@ -26,7 +26,7 @@ kyverno/
 tests/
   cases.yaml         expected result of every fixture, per profile
   fixtures/          one resource per file, shared with the Go tests in ../cli
-  celcheck/          Go module that evaluates the policy CEL against the fixtures
+  celcheck/          Go module that evaluates the policy CEL against the fixtures and checks the manifests
   certificate-*/     Kyverno CLI tests for the Certificate policies
 ```
 
@@ -37,7 +37,9 @@ kubectl apply -k policy/kyverno                          # baseline, Audit
 kubectl apply -k policy/kyverno/profiles/strict          # strict, Audit
 kubectl apply -k policy/kyverno/profiles/baseline-enforce  # baseline, Deny
 kubectl apply -f policy/kyverno/controllers/traefik-annotations-no-effect.yaml
+kubectl apply -f policy/kyverno/controllers/kyverno-rbac.yaml
 kubectl apply -f policy/kyverno/meshes/istio-peerauthentication-mtls.yaml
+kubectl apply -f policy/kyverno/meshes/kyverno-rbac.yaml
 kubectl apply -k policy/kyverno/data                     # every database and broker check
 ```
 
@@ -45,6 +47,31 @@ Policies are applied in **Audit** mode by default. The enforce profiles switch o
 policies to Deny, the no-effect and opt-in policies always stay in Audit. The opt-in policies in
 `meshes/`, `platform/`, `cloud/`, `data/` and `gateways/` are not in any profile: apply the files
 for what you run, or edit the directory's `kustomization.yaml` and apply the directory.
+
+Each directory's `kustomization.yaml` also brings its `kyverno-rbac.yaml`, a ClusterRole that lets
+Kyverno's reports controller read the resources the policies check. Without it, Audit mode writes
+no reports for those resources (Deny at admission still works). When you apply single files with
+`kubectl apply -f`, also apply that directory's `kyverno-rbac.yaml`. The `platform/` policies need
+none.
+
+The policies use `failurePolicy: Ignore`, also in the enforce profiles, so they never block a
+request when Kyverno is unavailable. Set `failurePolicy: Fail` in a policy to fail closed.
+
+`kubectl apply -k` and `kubectl apply -f` of a rendered file keep the ClusterRoles. `kyverno apply`
+needs only the ValidatingPolicy documents, so filter a rendered file first, for example
+`kubectl kustomize kyverno/profiles/baseline | yq 'select(.kind == "ValidatingPolicy")'`.
+
+Kyverno's Helm chart leaves `kube-system` out of its admission webhooks and its resource filters.
+The platform policies check objects in `kube-system`, so to have them evaluated at admission,
+install Kyverno with these values, which were verified:
+
+```yaml
+config:
+  resourceFiltersExcludeNamespaces: [kube-system]
+  webhooks:
+    namespaceSelector:
+      matchExpressions: []
+```
 
 ## Behaviour worth knowing
 
@@ -75,12 +102,20 @@ make test-policy        # from the repository root, uses -count=1 on purpose
 This evaluates the CEL of every policy against all fixtures with `cel-go`, for both profiles and
 with numbers decoded as floats and as integers. It checks logic and syntax, not Kyverno itself.
 
-`kyverno test policy/tests` runs the Kyverno CLI tests. They were written for Kyverno CLI 1.20 and
-have not been run yet. The Go tests check that their paths, resource names and expected results
-are consistent with the policies, the fixtures and `cases.yaml`.
+The same tests check the manifests without a cluster. Every ValidatingPolicy is validated against
+the v1 schema of the `ValidatingPolicy` CRD of Kyverno v1.20.0, vendored in
+`tests/celcheck/testdata/`. It fails on unknown fields, wrong types and values outside an enum.
+They also check `failurePolicy: Ignore`, and that every resource a policy matches outside the
+built-in `view` role has a read grant in its directory's `kyverno-rbac.yaml`, which the
+directory's `kustomization.yaml` lists.
 
-The policy manifests, including the opt-in policies, were also checked against the
-`ValidatingPolicy` CRD schema of Kyverno v1.20.0 (`config/crds/policies.kyverno.io/policies.kyverno.io_validatingpolicies.yaml`, version
-`v1`): no unknown fields, no missing required fields, valid enum values. That check used a
-throwaway script and is not part of the repository's tests. The shape of the `kyverno-test.yaml`
-files was compared by hand with the upstream `test/cli/test-validating-policy` examples.
+`kyverno test policy/tests` runs the Kyverno CLI tests. All 18 pass with Kyverno CLI 1.20.0.
+Running every fixture through `kyverno apply` matches `cases.yaml`, except for Gateway (both
+Gateway API and Istio), Consul `Mesh` and `ProxyDefaults`, `Pomerium` and `IngressClassParams`.
+Without a cluster the CLI derives the resource name from the kind with Kubernetes'
+`UnsafeGuessKindToResource` (`gatewaies`, `meshs`, `proxydefaultses`, `pomeriums`,
+`ingressclassparamses`), which does not match the policies, so it applies no policy to them. In a
+cluster they match. The Go tests check that the paths, resource names and expected results of the
+Kyverno CLI tests are consistent with the policies, the fixtures and `cases.yaml`.
+
+`../e2e/run.sh` runs the policies in a real Kyverno on a disposable host.

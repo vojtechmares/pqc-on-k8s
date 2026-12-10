@@ -72,5 +72,9 @@ certificates generated on the fly for the Secret inspection.
 
 ## Not verified
 
-The tool has been run against manifest files, and its cluster code against fake clients, but not
-against a live cluster.
+The tool has been run against manifest files and against live kubeadm, K3s, RKE2 and k0s clusters.
+Its findings matched the tables in the [distribution guide](../website/src/content/guides/distributions.md).
+Its unit tests use fake
+clients for the cluster code. The mesh, cloud load balancer, database and broker checks were not run
+against those products, only their CRDs were used as stand-ins in the Kyverno tests, so they remain
+unverified against a live installation. Talos Linux was not tested.
