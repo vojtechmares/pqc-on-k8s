@@ -55,13 +55,16 @@ existing tokens keep working. Remove it with a later rotation, once its tokens h
 RKE2 accepts your own CA files in `/var/lib/rancher/rke2/server/tls` before the first start, and
 `rke2 certificate rotate-ca --path` replaces them later. The example script creates ECDSA P-256
 cluster CAs with `openssl ecparam -name prime256v1`. For the strict profile, change the curve to
-`secp384r1`. The website did not test RKE2 with P-384 CAs.
+`secp384r1`. Custom CAs on RKE2 were not tested, so check the result with `pqc-check` before you
+rely on it.
 
 ## Keep the hybrid key exchange
 
 If a policy requires an explicit curve list, include `4588` (`X25519MLKEM768`). Component flags go
 in `/etc/rancher/rke2/config.yaml`, the kubelet's list in a drop-in file in
-`/var/lib/rancher/rke2/agent/etc/kubelet.conf.d/`:
+`/var/lib/rancher/rke2/agent/etc/kubelet.conf.d/`. In the website's tests the API server flag
+changed what clients get on port 6443: `23` alone removes the hybrid group, and `4588,23` keeps it.
+The kubelet drop-in worked too:
 
 ```yaml
 # /etc/rancher/rke2/config.yaml
@@ -90,4 +93,16 @@ and `/openid/v1/jwks`. RKE2's configuration files have no `kind`, so `-f` does n
 ```sh
 pqc-check                           # read-only, the current context
 kubectl apply -k policy/kyverno/platform
+```
+
+The platform policies check objects in `kube-system`, such as the mirror Pods. Kyverno's Helm chart
+leaves that namespace out of admission, so install Kyverno with these values to have them evaluated
+there as well:
+
+```yaml
+config:
+  resourceFiltersExcludeNamespaces: [kube-system]
+  webhooks:
+    namespaceSelector:
+      matchExpressions: []
 ```

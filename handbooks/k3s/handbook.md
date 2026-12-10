@@ -48,31 +48,30 @@ k3s certificate rotate-ca --path=/opt/k3s/server
 ```
 
 Then restart K3s on all servers. The old key stays in the file, and in `/openid/v1/jwks`, so that
-existing tokens keep working. Remove it with a later rotation, once its tokens have expired.
+existing tokens keep working. Remove it with a later rotation. The website's test with 4096 bits
+signed new tokens with the new key, and old tokens still worked.
 
 ## Bring your own CAs
 
 K3s accepts your own CA files in `/var/lib/rancher/k3s/server/tls` before the first start, and
-`k3s certificate rotate-ca --path` replaces them later. Its example script,
-`generate-custom-ca-certs.sh`, creates ECDSA P-256 cluster CAs with
-`openssl ecparam -name prime256v1`. For the strict profile, change the curve to `secp384r1`. The
-website did not test K3s with P-384 CAs.
+`k3s certificate rotate-ca --path` replaces them later. Its example script makes an RSA 4096 root
+and intermediate CA. For the strict profile, make all of them P-384 with
+`openssl ecparam -name secp384r1 -genkey -noout`: with only the cluster CAs changed, the RSA 4096
+chain stays in `kube-root-ca.crt`, and the strict profile flags it. The website's all-P-384 test
+passed. The serving certificate on port 6443 stays ECDSA P-256.
 
 ## Keep the hybrid key exchange
 
-If a policy requires an explicit curve list, include `4588` (`X25519MLKEM768`). Component flags go
-in `/etc/rancher/k3s/config.yaml`, the kubelet's list in a drop-in file in
-`/var/lib/rancher/k3s/agent/etc/kubelet.conf.d/`:
+K3s's API server and kubelet negotiate `X25519MLKEM768` by default. A `kube-apiserver-arg`
+`tls-curve-preferences` does not change that for clients: they connect to port 6443, and the flag
+changed only the internal listener on port 6444. Port 6443 kept Go's defaults in the website's
+tests. The kubelet's list goes in a drop-in file in `/var/lib/rancher/k3s/agent/etc/kubelet.conf.d/`:
 
 ```yaml
-# /etc/rancher/k3s/config.yaml
-kube-apiserver-arg:
-  - "tls-curve-preferences=4588,23"
----
 # kubelet.conf.d drop-in
 apiVersion: kubelet.config.k8s.io/v1beta1
 kind: KubeletConfiguration
-tlsCurvePreferences: [4588, 23]
+tlsCurvePreferences: [4588, 23]   # 23 alone removes the hybrid group
 ```
 
 ## Turn on secrets encryption
@@ -81,7 +80,8 @@ Start the servers with `--secrets-encryption`: "Secrets-encryption cannot be ena
 existing server without restarting it." K3s uses `aescbc` with 32 byte keys by default, or
 `secretbox` through `--secrets-encryption-provider`, and `k3s secrets-encrypt` rotates the key.
 Then rewrite the existing Secrets, `kubectl get secrets -A -o json | kubectl replace -f -`, so
-that they are encrypted too.
+that they are encrypted too. In the website's test, new Secrets were encrypted at once, and
+existing ones after the rewrite.
 
 ## Keep it checked
 

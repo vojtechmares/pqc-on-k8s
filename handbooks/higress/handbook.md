@@ -23,7 +23,8 @@ The website's guides do not cover Higress's key exchange, so whether it negotiat
 not confirmed. That is not the same as not supported, so test your version.
 
 cert-manager creates the certificates for an Ingress or Gateway from annotations, and without a
-key setting it generates RSA 2048. An annotation on an `HTTPRoute` does nothing.
+key setting it generates RSA 2048. An annotation on an `HTTPRoute` does nothing. The website tested
+this with cert-manager 1.21.3.
 
 ::: {.include src="shared/why-now.md"}
 :::

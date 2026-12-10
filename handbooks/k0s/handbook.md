@@ -39,8 +39,7 @@ k0s documents [pre-generated CAs](https://docs.k0sproject.io/v1.37.3+k0s.0/custo
 files to the `<data-dir>/pki` and `<data-dir>/pki/etcd`" before the first start. It keeps existing
 CA and service account key files without checking their type, so create `ca.key`, `sa.key` and the
 etcd CA with the type you want instead of the `openssl genrsa ... 2048` in its example. The
-certificates k0s issues from those CAs still get RSA 2048 keys. The website did not test k0s with
-ECDSA CAs.
+certificates k0s issues from those CAs still get RSA 2048 keys. Custom CAs on k0s were not tested.
 
 ## Plan rotation by hand
 
@@ -63,14 +62,21 @@ spec:
       encryption-provider-config: /etc/k0s/encryption-config.yaml
 ```
 
-Then rewrite the existing Secrets, `kubectl get secrets -A -o json | kubectl replace -f -`, so
-that they are encrypted too.
+The API server runs as the system user `kube-apiserver`, and that user must be able to read the
+file. In the website's test, with the file owned by root and mode 600 the API server did not start.
+Owned by `kube-apiserver` with mode 600, it started and new Secrets were encrypted. Then rewrite the
+existing Secrets, `kubectl get secrets -A -o json | kubectl replace -f -`, so that they are
+encrypted too.
 
 ## Keep the hybrid key exchange
 
 Leave the curves unset unless a policy requires a list. Then include `4588` (`X25519MLKEM768`).
 Kubelet settings go in a worker profile, component flags in `spec.api.extraArgs`,
-`spec.controllerManager.extraArgs` and `spec.scheduler.extraArgs`:
+`spec.controllerManager.extraArgs` and `spec.scheduler.extraArgs`. `tls-curve-preferences: "23"`
+in `spec.api.extraArgs` removes the hybrid group. The worker profile below was tested with
+`name: default`. k0s wrote it into the ConfigMap `worker-config-default-1.37`. The kubelet reads its
+profile when it starts, so restart the worker after the ConfigMap changes. On a controller that also
+runs a worker, restart the k0s service.
 
 ```yaml
 apiVersion: k0s.k0sproject.io/v1beta1
@@ -93,4 +99,17 @@ component flags, the worker profiles and encryption at rest.
 ```sh
 pqc-check                           # read-only, the current context
 pqc-check -f /etc/k0s/k0s.yaml      # on a controller
+```
+
+Kyverno's platform policies check the worker profile ConfigMaps and the other objects in
+`kube-system`. Apply them with `kubectl apply -k policy/kyverno/platform`. Kyverno's Helm chart
+leaves `kube-system` out of admission, so install Kyverno with these values to have the policies
+evaluated there as well:
+
+```yaml
+config:
+  resourceFiltersExcludeNamespaces: [kube-system]
+  webhooks:
+    namespaceSelector:
+      matchExpressions: []
 ```

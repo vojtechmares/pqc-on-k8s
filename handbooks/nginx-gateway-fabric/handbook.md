@@ -25,7 +25,7 @@ you run.
 The Gateway API has no portable setting for TLS versions or curves, neither in a listener's
 `tls.options` nor in `BackendTLSPolicy`. Listener certificates come from Gateway `certificateRefs`, usually filled by cert-manager from
 annotations on the Gateway. Without a key setting cert-manager generates RSA 2048, and an
-annotation on an `HTTPRoute` does nothing.
+annotation on an `HTTPRoute` does nothing. The website tested this with cert-manager 1.21.3.
 
 ::: {.include src="shared/why-now.md"}
 :::

@@ -27,8 +27,7 @@ to `DEFERRED`, which delays it until October 2027. And it applies to "connection
 client and the load balancer" only: the connection from the load balancer to your backends is a
 separate one.
 
-The policies live in Google Cloud, not in the cluster. A `FrontendConfig` or a `GCPGatewayPolicy`
-only names one, so the tools here cannot see its settings.
+The policies live in Google Cloud. The tools here cannot see their settings.
 
 ::: {.include src="shared/why-now.md"}
 :::
@@ -37,8 +36,7 @@ only names one, so the tools here cannot see its settings.
 
 ## Check the SSL policies
 
-List the SSL policies your `FrontendConfig` and `GCPGatewayPolicy` resources attach, and read each
-one in Google Cloud:
+Read the SSL policies that your `FrontendConfig` and `GCPGatewayPolicy` resources attach:
 
 ```sh
 kubectl get frontendconfigs,gcpgatewaypolicies -A
@@ -49,13 +47,13 @@ Remove a `DEFERRED` setting unless a client you cannot change needs it.
 
 ## Mind the backend connection
 
-If the path from the load balancer to your backends crosses a network you do not trust, that
-second connection needs the same care. `BackendTLSPolicy` has no field for versions or curves.
+The connection to your backends is a second TLS connection, and `BackendTLSPolicy` has no field for
+versions or curves. Secure it where the path is not trusted.
 
 ## Fix the certificate keys
 
-Google managed certificates and Google managed policies are separate from cert-manager. Where
-cert-manager issues a Gateway's certificate, set the key in the annotations or the Certificate.
+Google managed certificates are separate from cert-manager. Where cert-manager issues a Gateway's
+certificate, set its key in the annotations or the Certificate.
 
 ::: {.include src="shared/certificate-keys.md"}
 :::

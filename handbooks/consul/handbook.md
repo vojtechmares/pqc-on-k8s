@@ -84,4 +84,7 @@ pqc-check                           # read-only, the current context
 kubectl apply -f policy/kyverno/meshes/consul-mesh-hybrid-key-exchange.yaml
 kubectl apply -f policy/kyverno/meshes/consul-permissive-mtls.yaml
 kubectl apply -f policy/kyverno/meshes/consul-exclude-ports.yaml
+kubectl apply -f policy/kyverno/meshes/kyverno-rbac.yaml
 ```
+
+Without the directory's `kyverno-rbac.yaml`, Audit mode writes no reports for these resources.

@@ -58,4 +58,7 @@ reported as unresolved, `PQC006`.
 pqc-check --inspect-secrets         # read-only, the current context
 kubectl apply -k policy/kyverno     # key policies, in Audit mode
 kubectl apply -f policy/kyverno/controllers/emissary-annotations-no-effect.yaml
+kubectl apply -f policy/kyverno/controllers/kyverno-rbac.yaml
 ```
+
+Without the directory's `kyverno-rbac.yaml`, Audit mode writes no reports for these resources.

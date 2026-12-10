@@ -21,4 +21,4 @@ metadata:
 The baseline profile flags RSA keys of 2048 bits or less, so RSA 4096 also passes it. The strict
 profile accepts only ECDSA P-384: check that your issuer and every client accept it before you
 enforce it. A new key arrives with the next issuance, and `cmctl renew <name> -n <namespace>`
-forces one.
+forces one. Tested with cert-manager 1.21.3: ECDSA P-384 with the annotations, RSA 2048 without.

@@ -66,4 +66,7 @@ driver is not flagged, as its post-quantum status is not confirmed.
 ```sh
 pqc-check                           # read-only, the current context
 kubectl apply -f policy/kyverno/meshes/submariner-vxlan.yaml
+kubectl apply -f policy/kyverno/meshes/kyverno-rbac.yaml
 ```
+
+Without the directory's `kyverno-rbac.yaml`, Audit mode writes no reports for these resources.

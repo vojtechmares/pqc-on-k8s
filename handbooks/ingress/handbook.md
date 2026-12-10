@@ -24,7 +24,7 @@ Two things decide what a client gets. The **key exchange** is the controller's: 
 TLS library it is built with and on any curve list you set, and the tools here cannot see either.
 The **certificate key** is usually cert-manager's. When cert-manager creates the Certificate from
 annotations on the Ingress and no key algorithm is set, it generates RSA 2048, and nothing in the
-cluster tells you.
+cluster tells you. The website tested this with cert-manager 1.21.3.
 
 ::: {.include src="shared/why-now.md"}
 :::

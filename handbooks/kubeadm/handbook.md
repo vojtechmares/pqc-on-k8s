@@ -47,7 +47,10 @@ encryptionAlgorithm: ECDSA-P384
 ```
 
 The setting applies to keys kubeadm creates. It keeps an existing `sa.key`, and existing CAs keep
-their keys until you replace them, so on a running cluster plan the rotation.
+their keys until you replace them, so on a running cluster plan the rotation. kubeadm writes
+`encryptionAlgorithm: RSA-2048` into `kubeadm-config`. In the website's test, `ECDSA-P384` made all
+CAs, certificates, `sa.key` and the JWKS P-384, except the kubelet's self-signed serving certificate,
+`/var/lib/kubelet/pki/kubelet.crt`. The kubelet creates that one itself, so it stays RSA 2048.
 
 ## Rotate the service account key
 
@@ -70,6 +73,11 @@ supported versions: per the [Kubernetes blog](https://kubernetes.io/blog/2025/07
 kubectl 1.33 and an API server 1.32 share no post-quantum group and silently fall back to
 classical cryptography.
 
+In the website's tests on Kubernetes 1.37.3, the API server, kubelet, controller manager, scheduler
+and etcd negotiated `X25519MLKEM768` by default. `23` as the API server's curve list removed the
+hybrid group, and `4588,23` kept it. The kubelet's `tlsCurvePreferences` in `kubelet-config`
+behaved the same after `kubeadm upgrade node phase kubelet-config` and a kubelet restart.
+
 ## Encrypt Secrets at rest
 
 Write an `EncryptionConfiguration`, preferably with a KMS v2 provider, and `identity` last so
@@ -81,15 +89,30 @@ rewrite every Secret once, so that they are encrypted too:
 kubectl get secrets --all-namespaces -o json | kubectl replace -f -
 ```
 
+In the website's test, new Secrets were encrypted once the API server had the configuration, and
+existing ones stayed unencrypted until they were rewritten.
+
 ## Keep it checked
 
 `pqc-check` reads `kubeadm-config`, `kube-root-ca.crt`, the key set, the curve flags in the static
 Pods and `kubelet-config`, whether the API server has `--encryption-provider-config` (the file
-itself with `-f`), and the `caBundle` CAs of webhooks and aggregated APIs. Where cert-manager's cainjector fills a `caBundle`, the CA's key follows the
-Certificate's `privateKey`.
+itself with `-f`), and the `caBundle` CAs of webhooks and aggregated APIs. Where cert-manager's
+cainjector fills a `caBundle`, the CA's key follows the Certificate's `privateKey`.
 
 ```sh
 pqc-check                           # read-only, the current context
 pqc-check -f /etc/kubernetes/enc/config.yaml   # on a control plane host
 kubectl apply -k policy/kyverno/platform
+```
+
+The platform policies check objects in `kube-system`, such as `kubeadm-config` and the mirror
+Pods. Kyverno's Helm chart leaves that namespace out of admission, so install Kyverno with these
+values to have them evaluated there as well:
+
+```yaml
+config:
+  resourceFiltersExcludeNamespaces: [kube-system]
+  webhooks:
+    namespaceSelector:
+      matchExpressions: []
 ```

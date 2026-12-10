@@ -73,4 +73,7 @@ that the setting shows up in an inventory, not a reason to turn encryption off.
 ```sh
 pqc-check                           # read-only, the current context
 kubectl apply -f policy/kyverno/meshes/calico-wireguard.yaml
+kubectl apply -f policy/kyverno/meshes/kyverno-rbac.yaml
 ```
+
+Without the directory's `kyverno-rbac.yaml`, Audit mode writes no reports for these resources.

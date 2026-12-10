@@ -24,7 +24,7 @@ Portus, Turna and Bohdaq's rust-web-server, whose own custom resources were not 
 What they share is where the certificate lives: Gateway `spec.listeners[].tls.certificateRefs`,
 which may name another namespace. cert-manager fills those Secrets from annotations on the
 `Gateway`, and without a key setting it generates RSA 2048. On an `HTTPRoute` the same annotations
-do nothing.
+do nothing. The website tested this with cert-manager 1.21.3.
 
 What they do not share is the key exchange. A listener's
 [`tls.options`](https://gateway-api.sigs.k8s.io/guides/tls/) is for "implementation-specific

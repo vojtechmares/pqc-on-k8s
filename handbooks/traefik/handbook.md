@@ -39,8 +39,9 @@ What can still go wrong is what you set yourself:
 For most clusters the right change is none. Do not set `curvePreferences` unless you need to, as
 each option you set replaces Go's default for that option. Look for `TLSOption` resources whose
 `curvePreferences` hold no hybrid group or whose `maxVersion` is below `VersionTLS13`: `pqc-check`
-reports them as `PQC009`. Traefik itself logs a warning when a `curvePreferences` list contains no
-post-quantum group.
+reports them as `PQC009`. Tested with Traefik 3.7.19: `X25519MLKEM768` by default, removed by
+`curvePreferences: [CurveP256, X25519]`, kept by `[X25519MLKEM768, X25519]`. From v3.7.21 and v3.8.1
+Traefik warns about a list without a post-quantum group, at WARN level: set `log.level` to WARN.
 
 ## Require it, if your clients can
 
@@ -61,6 +62,9 @@ spec:
     - SecP256r1MLKEM768
     - SecP384r1MLKEM1024
 ```
+
+In the website's test with Traefik 3.7.19, this example refused X25519-only and TLS 1.2 clients,
+and accepted `X25519MLKEM768` and `SecP384r1MLKEM1024`.
 
 Check your client mix first. Older operating systems, older Java runtimes and tools built on older
 TLS libraries offer only classical curves and are refused. The hybrid groups add about 1.2 KB to
@@ -99,11 +103,15 @@ cert-manager reads its annotations on `Ingress`, Gateway API `Gateway` and `List
 `pqc-check` follows the Secrets of `IngressRoute`, `IngressRouteTCP` and `TLSStore`, in both the
 `traefik.io` and the legacy `traefik.containo.us` groups, back to their Certificates, and checks
 `TLSOption` and `ServersTransport`. The Kyverno policies report weak keys and annotations that do
-nothing, in Audit mode. `policy/kyverno/profiles/baseline-enforce` blocks weak keys at admission.
+nothing, in Audit mode, once a directory's `kyverno-rbac.yaml` lets Kyverno read the resources.
+Existing resources get a report reliably only after a change. `policy/kyverno/profiles/baseline-enforce`
+blocks weak keys at admission.
 
 ```sh
 pqc-check --inspect-secrets         # read-only, the current context
 kubectl apply -k policy/kyverno     # key policies, in Audit mode
 kubectl apply -f policy/kyverno/controllers/traefik-annotations-no-effect.yaml
+kubectl apply -f policy/kyverno/controllers/kyverno-rbac.yaml
 kubectl apply -f policy/kyverno/gateways/traefik-tls-hybrid-key-exchange.yaml
+kubectl apply -f policy/kyverno/gateways/kyverno-rbac.yaml
 ```

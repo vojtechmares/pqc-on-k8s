@@ -77,4 +77,7 @@ openssl s_client -connect kafka.example.com:9093 -tls1_3 \
 ```sh
 pqc-check                           # read-only, the current context
 kubectl apply -f policy/kyverno/data/strimzi-kafka-tls13.yaml
+kubectl apply -f policy/kyverno/data/kyverno-rbac.yaml
 ```
+
+Without the directory's `kyverno-rbac.yaml`, Audit mode writes no reports for these resources.

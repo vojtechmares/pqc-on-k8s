@@ -85,4 +85,7 @@ openssl s_client -connect db-rw.example.svc:5432 -starttls postgres \
 ```sh
 pqc-check                           # read-only, the current context
 kubectl apply -f policy/kyverno/data/cnpg-ssl-groups.yaml
+kubectl apply -f policy/kyverno/data/kyverno-rbac.yaml
 ```
+
+Without the directory's `kyverno-rbac.yaml`, Audit mode writes no reports for these resources.

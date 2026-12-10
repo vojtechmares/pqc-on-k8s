@@ -111,4 +111,7 @@ pqc-check --inspect-secrets         # read-only, the current context
 kubectl apply -f policy/kyverno/meshes/istio-peerauthentication-mtls.yaml
 kubectl apply -f policy/kyverno/meshes/istio-exclude-ports.yaml
 kubectl apply -f policy/kyverno/meshes/istio-workload-key-rsa-min-size.yaml
+kubectl apply -f policy/kyverno/meshes/kyverno-rbac.yaml
 ```
+
+Without the directory's `kyverno-rbac.yaml`, Audit mode writes no reports for these resources.

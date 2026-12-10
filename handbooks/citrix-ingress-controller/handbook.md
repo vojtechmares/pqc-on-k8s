@@ -15,8 +15,8 @@ listed-on: [controller-matrix]
 ## The issue
 
 The Citrix ingress controller, now NetScaler, configures a NetScaler ADC from Kubernetes
-resources. The key exchange your clients get is the ADC's, which the website's guides do not
-cover, so its post-quantum support is not confirmed.
+resources. The key exchange is the ADC's, which the website's guides do not cover, so its
+post-quantum support is not confirmed.
 
 A `Listener` (`citrix.com`) names its certificates in `spec.certificates[].secret.name`, by
 default in its own namespace, and a `preconfigured` entry names a certificate on the ADC.
@@ -50,10 +50,13 @@ Name a `Certificate`'s Secret in the `Listener`, or set the key in the annotatio
 ## Keep it checked
 
 `pqc-check` follows `Listener` and `Ingress` Secrets back to their Certificates. Four `tls_secret`
-fields in the `authpolicy` and `icappolicy` resources are not followed.
+fields in `authpolicy` and `icappolicy` are not followed.
 
 ```sh
 pqc-check --inspect-secrets         # read-only, the current context
 kubectl apply -k policy/kyverno     # key policies, in Audit mode
 kubectl apply -f policy/kyverno/controllers/citrix-annotations-no-effect.yaml
+kubectl apply -f policy/kyverno/controllers/kyverno-rbac.yaml
 ```
+
+Without the directory's `kyverno-rbac.yaml`, Audit mode writes no reports.

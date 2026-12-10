@@ -82,6 +82,9 @@ kubectl get policyreport,clusterpolicyreport -A | grep -i pqc
 kubectl apply -k policy/kyverno/profiles/baseline-enforce  # Deny
 ```
 
+Kyverno writes a report for a resource when it is created or changed. Existing Certificates get a
+report reliably only after a change, so touch them before you read the reports.
+
 ## Keep it checked
 
 `pqc-check` finds what a single-resource policy cannot: it follows Secret references from the
