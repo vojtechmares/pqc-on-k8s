@@ -4,7 +4,9 @@ kind: Kustomization
 # kubeadm's ConfigMaps, k0s's worker profiles, and the kube-apiserver Pod that kubeadm, RKE2
 # and Talos run as a static Pod. Managed clusters, K3s and k0s show no API server Pod. With
 # the strict profile, list strict/kubeadm-encryption-algorithm-ecdsa-p384-only.yaml in place
-# of kubeadm-encryption-algorithm.yaml.
+# of kubeadm-encryption-algorithm.yaml. These policies check objects in kube-system, which
+# Kyverno's Helm chart leaves out of admission by default. Install Kyverno with the values in
+# ../../README.md so that they are evaluated at admission.
 resources:
   - kubeadm-encryption-algorithm.yaml
   - kubelet-curve-preferences.yaml

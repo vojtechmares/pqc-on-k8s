@@ -15,11 +15,12 @@ metadata:
       the form kubeadm writes.
     pqc-on-k8s.dev/rule-id: PQC009
 spec:
+  failurePolicy: Ignore
   validationActions: [Audit]
   # The policy lists the workload kinds itself, so Kyverno must not add rules for them.
   autogen:
     podControllers:
-      enabled: false
+      controllers: []
   matchConstraints:
     resourceRules:
       - apiGroups: [""]

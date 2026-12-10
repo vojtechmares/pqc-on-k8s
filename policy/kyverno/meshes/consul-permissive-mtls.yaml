@@ -12,6 +12,7 @@ metadata:
       also accept connections without mTLS. strict is Consul's default.
     pqc-on-k8s.dev/rule-id: PQC008
 spec:
+  failurePolicy: Ignore
   validationActions: [Audit]
   matchConstraints:
     resourceRules:

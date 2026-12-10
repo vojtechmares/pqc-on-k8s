@@ -15,6 +15,7 @@ metadata:
       sslPolicy sets another; this policy cannot see either and reports the Ingress.
     pqc-on-k8s.dev/rule-id: PQC009
 spec:
+  failurePolicy: Ignore
   validationActions: [Audit]
   matchConstraints:
     resourceRules:

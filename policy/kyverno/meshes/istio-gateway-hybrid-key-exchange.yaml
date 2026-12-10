@@ -13,6 +13,7 @@ metadata:
       X25519MLKEM768, which needs TLS 1.3.
     pqc-on-k8s.dev/rule-id: PQC009
 spec:
+  failurePolicy: Ignore
   validationActions: [Audit]
   matchConstraints:
     resourceRules:

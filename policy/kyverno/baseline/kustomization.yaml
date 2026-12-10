@@ -5,3 +5,4 @@ resources:
   - certificate-rsa-min-size.yaml
   - ingress-key-annotations.yaml
   - gateway-key-annotations.yaml
+  - kyverno-rbac.yaml

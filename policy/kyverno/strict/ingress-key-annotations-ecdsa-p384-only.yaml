@@ -15,6 +15,7 @@ metadata:
       Use this instead of pqc-ingress-key-annotations, not together with it.
     pqc-on-k8s.dev/rule-id: PQC002
 spec:
+  failurePolicy: Ignore
   validationActions:
     - Audit
   matchConstraints:

@@ -16,6 +16,7 @@ metadata:
       RSA with a larger size.
     pqc-on-k8s.dev/rule-id: PQC001
 spec:
+  failurePolicy: Ignore
   validationActions:
     - Audit
   matchConstraints:

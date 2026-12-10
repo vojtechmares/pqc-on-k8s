@@ -4,3 +4,4 @@ kind: Kustomization
 # cert-manager does not read them. Independent of the key profile.
 resources:
   - httproute-annotations-no-effect.yaml
+  - kyverno-rbac.yaml

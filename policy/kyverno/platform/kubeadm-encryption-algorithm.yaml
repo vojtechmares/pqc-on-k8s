@@ -16,6 +16,7 @@ metadata:
       applies only to keys that kubeadm creates afterwards.
     pqc-on-k8s.dev/rule-id: PQC012
 spec:
+  failurePolicy: Ignore
   validationActions: [Audit]
   matchConstraints:
     resourceRules:

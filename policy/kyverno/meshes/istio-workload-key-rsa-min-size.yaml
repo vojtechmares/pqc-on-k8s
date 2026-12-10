@@ -16,6 +16,7 @@ metadata:
       parsing it, and a pod's proxy.istio.io/config annotation can override them.
     pqc-on-k8s.dev/rule-id: PQC011
 spec:
+  failurePolicy: Ignore
   validationActions: [Audit]
   matchConstraints:
     resourceRules:

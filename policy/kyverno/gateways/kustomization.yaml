@@ -6,3 +6,4 @@ resources:
   - envoy-gateway-backend-tls.yaml
   - envoy-gateway-client-tls.yaml
   - traefik-tls-hybrid-key-exchange.yaml
+  - kyverno-rbac.yaml

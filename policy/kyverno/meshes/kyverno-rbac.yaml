@@ -1,0 +1,28 @@
+# Lets Kyverno's reports controller read the resources the policies in this directory match,
+# so that Audit mode writes PolicyReports for them. The Helm chart aggregates this ClusterRole
+# into the reports controller through the label.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: pqc-on-k8s-kyverno-reports-meshes
+  labels:
+    rbac.kyverno.io/aggregate-to-reports-controller: "true"
+rules:
+  - apiGroups: ["consul.hashicorp.com"]
+    resources: ["meshes", "proxydefaults", "servicedefaults"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["crd.projectcalico.org", "projectcalico.org"]
+    resources: ["felixconfigurations"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["kuma.io"]
+    resources: ["meshtlses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.istio.io"]
+    resources: ["gateways"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["security.istio.io"]
+    resources: ["peerauthentications"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["submariner.io"]
+    resources: ["submariners"]
+    verbs: ["get", "list", "watch"]

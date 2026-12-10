@@ -15,12 +15,13 @@ metadata:
       counterpart: the smallest key type Kubernetes accepts is RSA3072.
     pqc-on-k8s.dev/rule-id: PQC011
 spec:
+  failurePolicy: Ignore
   validationActions:
     - Audit
   # The policy lists the workload kinds itself, so Kyverno must not add rules for them.
   autogen:
     podControllers:
-      enabled: false
+      controllers: []
   matchConstraints:
     resourceRules:
       - apiGroups: [""]

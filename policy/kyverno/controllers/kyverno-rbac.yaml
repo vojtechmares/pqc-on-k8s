@@ -1,0 +1,49 @@
+# Lets Kyverno's reports controller read the resources the policies in this directory match,
+# so that Audit mode writes PolicyReports for them. The Helm chart aggregates this ClusterRole
+# into the reports controller through the label.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: pqc-on-k8s-kyverno-reports-controllers
+  labels:
+    rbac.kyverno.io/aggregate-to-reports-controller: "true"
+rules:
+  - apiGroups: ["apisix.apache.org"]
+    resources: ["apisixroutes", "apisixtlses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["ako.vmware.com"]
+    resources: ["hostrules"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["cilium.io"]
+    resources: ["ciliumnetworkpolicies", "ciliumclusterwidenetworkpolicies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["citrix.com"]
+    resources: ["listeners"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["cis.f5.com"]
+    resources: ["tlsprofiles"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["configuration.konghq.com"]
+    resources: ["tcpingresses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["getambassador.io"]
+    resources: ["hosts", "tlscontexts"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["ingress.pomerium.io"]
+    resources: ["pomerium"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["k8s.nginx.org"]
+    resources: ["transportservers", "virtualservers"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.istio.io"]
+    resources: ["gateways", "virtualservices"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["projectcontour.io"]
+    resources: ["httpproxies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["traefik.containo.us", "traefik.io"]
+    resources: ["ingressroutes", "ingressroutetcps"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["zalando.org"]
+    resources: ["routegroups"]
+    verbs: ["get", "list", "watch"]

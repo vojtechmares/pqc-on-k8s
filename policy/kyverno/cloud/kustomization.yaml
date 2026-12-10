@@ -7,3 +7,4 @@ resources:
   - aws-nlb-ssl-policy.yaml
   - aws-ingressclassparams-ssl-policy.yaml
   - aws-gateway-ssl-policy.yaml
+  - kyverno-rbac.yaml

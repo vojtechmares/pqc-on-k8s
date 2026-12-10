@@ -17,6 +17,7 @@ metadata:
       annotation is flagged as well.
     pqc-on-k8s.dev/rule-id: PQC002
 spec:
+  failurePolicy: Ignore
   validationActions:
     - Audit
   matchConstraints:

@@ -13,6 +13,7 @@ metadata:
       well as mTLS.
     pqc-on-k8s.dev/rule-id: PQC008
 spec:
+  failurePolicy: Ignore
   validationActions: [Audit]
   matchConstraints:
     resourceRules:

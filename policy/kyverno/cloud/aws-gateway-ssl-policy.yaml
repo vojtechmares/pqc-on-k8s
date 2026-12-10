@@ -12,6 +12,7 @@ metadata:
       when an HTTPS or TLS listener sets an sslPolicy without PQ in its name.
     pqc-on-k8s.dev/rule-id: PQC009
 spec:
+  failurePolicy: Ignore
   validationActions: [Audit]
   matchConstraints:
     resourceRules:

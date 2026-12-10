@@ -6,3 +6,4 @@ resources:
   - cnpg-ssl-groups.yaml
   - strimzi-kafka-tls13.yaml
   - rabbitmq-tls13.yaml
+  - kyverno-rbac.yaml

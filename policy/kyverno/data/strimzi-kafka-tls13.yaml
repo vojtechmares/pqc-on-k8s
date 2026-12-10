@@ -13,6 +13,7 @@ metadata:
       Java offers the hybrid key exchange from JDK 27 (JEP 527).
     pqc-on-k8s.dev/rule-id: PQC009
 spec:
+  failurePolicy: Ignore
   validationActions: [Audit]
   matchConstraints:
     resourceRules:

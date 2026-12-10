@@ -36,11 +36,13 @@ type named struct {
 }
 
 type policy struct {
+	Kind     string `json:"kind"`
 	Metadata struct {
 		Name   string            `json:"name"`
 		Labels map[string]string `json:"labels"`
 	} `json:"metadata"`
 	Spec struct {
+		FailurePolicy     string   `json:"failurePolicy"`
 		ValidationActions []string `json:"validationActions"`
 		MatchConstraints  struct {
 			ResourceRules []rule `json:"resourceRules"`
@@ -53,10 +55,16 @@ type policy struct {
 		} `json:"validations"`
 	} `json:"spec"`
 	strict bool
+	// path is relative to policyDir, raw is the whole document.
+	path string
+	raw  map[string]interface{}
 }
 
 func (p *policy) enforceable() bool { return p.Metadata.Labels["pqc-on-k8s.dev/enforceable"] == "true" }
 
+// loadPolicies returns every ValidatingPolicy under policyDir. Other kinds
+// are skipped, so a helper document next to the policies does not break the
+// tests.
 func loadPolicies(t *testing.T) []*policy {
 	t.Helper()
 	var out []*policy
@@ -75,7 +83,17 @@ func loadPolicies(t *testing.T) []*policy {
 		if err := yaml.Unmarshal(raw, p); err != nil {
 			return fmt.Errorf("%s: %w", path, err)
 		}
+		if p.Kind != "ValidatingPolicy" {
+			return nil
+		}
+		if err := yaml.Unmarshal(raw, &p.raw); err != nil {
+			return fmt.Errorf("%s: %w", path, err)
+		}
 		p.strict = strings.Contains(path, "/strict/")
+		p.path, err = filepath.Rel(policyDir, path)
+		if err != nil {
+			return err
+		}
 		out = append(out, p)
 		return nil
 	})
@@ -313,14 +331,17 @@ func TestPoliciesAgainstFixtures(t *testing.T) {
 	}
 }
 
-// Every policy must compile, run in Audit mode by default and carry the
-// rule ID that links it to the CLI.
+// Every policy must compile, run in Audit mode by default, fail open when
+// Kyverno is unavailable and carry the rule ID that links it to the CLI.
 func TestPolicyHygiene(t *testing.T) {
 	env := newEnv(t)
 	for _, p := range loadPolicies(t) {
 		t.Run(p.Metadata.Name, func(t *testing.T) {
 			if len(p.Spec.ValidationActions) != 1 || p.Spec.ValidationActions[0] != "Audit" {
 				t.Errorf("policies must default to Audit, got %v", p.Spec.ValidationActions)
+			}
+			if p.Spec.FailurePolicy != "Ignore" {
+				t.Errorf("failurePolicy must be Ignore, so Audit never blocks a request when Kyverno is down, got %q", p.Spec.FailurePolicy)
 			}
 			for _, e := range expressions(p) {
 				// Compile with the variables map declared as dyn; undefined

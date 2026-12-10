@@ -24,3 +24,4 @@ resources:
   - cilium-wireguard.yaml
   - calico-wireguard.yaml
   - submariner-vxlan.yaml
+  - kyverno-rbac.yaml

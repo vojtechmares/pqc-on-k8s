@@ -15,6 +15,7 @@ metadata:
       is found with a regular expression on the JSON, not by parsing it.
     pqc-on-k8s.dev/rule-id: PQC009
 spec:
+  failurePolicy: Ignore
   validationActions: [Audit]
   matchConstraints:
     resourceRules:
