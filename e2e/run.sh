@@ -51,15 +51,25 @@ done
 reboot_host() {
 	echo "### rebooting $host"
 	local boot_id new_id
-	boot_id=$(ssh -o ConnectTimeout=10 "$host" cat /proc/sys/kernel/random/boot_id 2>/dev/null)
-	ssh "$host" 'systemctl reboot' >/dev/null 2>&1 || true
+	# Without the boot ID from before, any later login would pass as a reboot.
+	boot_id=$(ssh -o ConnectTimeout=10 -o BatchMode=yes "$host" cat /proc/sys/kernel/random/boot_id) || boot_id=
+	if [[ -z $boot_id ]]; then
+		echo "### cannot log in to $host to reboot it" >&2
+		return 1
+	fi
+	# The connection drops as the host goes down, so the exit status says nothing.
+	ssh -o BatchMode=yes "$host" 'systemctl reboot' >/dev/null 2>&1 || true
 	sleep 15
 	for _ in $(seq 1 60); do
-		new_id=$(ssh -o ConnectTimeout=5 -o BatchMode=yes "$host" cat /proc/sys/kernel/random/boot_id 2>/dev/null)
+		new_id=$(ssh -o ConnectTimeout=5 -o BatchMode=yes "$host" cat /proc/sys/kernel/random/boot_id 2>/dev/null) || new_id=
 		if [[ -n $new_id && $new_id != "$boot_id" ]]; then return 0; fi
 		sleep 5
 	done
-	echo "### $host did not reboot or did not come back" >&2
+	if [[ -n $new_id ]]; then
+		echo "### $host did not reboot" >&2
+	else
+		echo "### cannot log in to $host after the reboot" >&2
+	fi
 	return 1
 }
 
