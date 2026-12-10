@@ -186,7 +186,9 @@ fallback. Guides: `hybrid-key-exchange`, `tls-settings`, `service-mesh`, `contro
   ClusterConfiguration file. Unset means `RSA-2048`. The values are `RSA-2048`, `RSA-3072`,
   `RSA-4096`, `ECDSA-P256` and `ECDSA-P384`. Fix (A for new keys, B for existing ones): set
   `ECDSA-P384` (kubeadm 1.34 and later), or `RSA-4096` for baseline. Existing CAs, certificates and
-  the service account key keep their keys until a planned rotation.
+  the service account key keep their keys until a planned rotation. The kubelet's self-signed
+  serving certificate, `/var/lib/kubelet/pki/kubelet.crt`, stays RSA 2048 even with `ECDSA-P384`,
+  since the kubelet creates it itself.
 - The cluster CA in `kube-system/kube-root-ca.crt`. Fix (B or C): the installer creates it.
   Replacing it is a planned CA rotation, and on a managed cluster the provider owns it.
 - The service account issuer keys from `/openid/v1/jwks`. Fix (B or C): replace
@@ -213,7 +215,9 @@ Guides: `control-plane`, `distributions`.
 - k0s `spec.api` without `encryption-provider-config`, and Talos `KubeEtcdEncryptionConfig`.
 
 Fix (B): write an EncryptionConfiguration whose first provider for secrets encrypts, preferably
-`kms` (KMS v2), pass it to every API server, then rewrite existing Secrets. This touches the
+`kms` (KMS v2), pass it to every API server, then rewrite existing Secrets. On k0s the API server
+runs as the user `kube-apiserver`, which must be able to read the file, for example as its owner
+with mode 600. This touches the
 control plane and is distribution specific. Guide: `secrets-at-rest`.
 
 **PQC014, error.** Image signatures are verified with a weak key. This covers Kyverno
@@ -231,6 +235,9 @@ Say so in the report instead of guessing:
 - The TLS library inside an image: which OpenSSL, Go, Envoy or JDK a controller, database or
   broker ships, and so whether it can offer the hybrid group at all. Test the endpoint with
   `openssl s_client -groups X25519MLKEM768`.
+- On K3s, a curve list in `kube-apiserver-arg` does not change what clients get. Clients connect to
+  port 6443, which K3s's supervisor serves, and the flag changes only the listener behind it. Test
+  the endpoint instead.
 - A cloud load balancer or CDN in front of the cluster, whose TLS settings live outside it. AWS
   Load Balancer Controller resources are the exception.
 - Ingress controllers other than those listed under PQC009, Redis and Valkey, Linkerd's
