@@ -170,7 +170,10 @@ rule. Then report:
   the TLS library inside images, and what an endpoint really negotiates. For an endpoint, suggest
   `openssl s_client -connect <host>:443 -servername <host> -groups X25519MLKEM768`. It needs OpenSSL
   3.5 or newer and prints `Negotiated TLS1.3 group: X25519MLKEM768` when the server supports the
-  group.
+  group. To see what real clients negotiate on an NGINX-based controller, suggest adding
+  `$ssl_curve` to its access log format and counting the values, as the
+  [hybrid key exchange guide](https://www.pqc-on-k8s.dev/guides/hybrid-key-exchange#nginx-based-controllers)
+  shows.
 
 To find where a live object comes from, use [references/fixing.md](references/fixing.md). It covers
 field managers, the Helm, Argo CD, Flux and Fleet labels, owner references and the GitOps objects.
